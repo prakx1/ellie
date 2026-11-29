@@ -17,6 +17,26 @@ under .git; they are not pushed. The repair was published with an explicit
 force-with-lease check against the original remote tip. Runtime code and
 private memory are unchanged by this attribution correction.
 
+## Architecture walkthrough (2026-11-29)
+
+Added docs/architecture.md and linked it from README.md. The Mermaid diagram
+adds terminal access, native conversation input, CLI-only model extraction,
+JSON validation/merge, the local dashboard, and search-cache reads to the
+existing component map. The walkthrough distinguishes explicit MCP saves from
+background capture, read-context selection from write bindings, authoritative
+Markdown/conversation records from the rebuildable index, and checkpoint success
+from being fully caught up. It also documents the current overlapping pending
+and failed counts without changing behavior. All examples are fictional.
+
+This is documentation only; no runtime, user integration, or private memory
+changes. Verified 45 local links and their anchors, code fences, diagram
+components, and private-data checks in temporary profiles. Rendered and visually
+inspected the final 17-node, 19-edge Mermaid diagram in an isolated browser
+context; no page overflow. Git whitespace checks pass. The runtime suite was
+not rerun for this documentation-only change.
+Next: improve capture visibility/recovery as discussed with the owner;
+authenticated isolated-provider verification remains a separate pending task.
+
 ## Live Claude capture evidence (2026-11-27)
 
 Read-only operational inspection of an owner-initiated Claude Code conversation

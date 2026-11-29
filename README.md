@@ -254,6 +254,7 @@ agent integration. Existing memories and unrelated settings are preserved.
 
 ## Documentation and verification
 
+- [Architecture and design](docs/architecture.md) — component diagram, explicit saves, automatic capture, retrieval, and storage.
 - [User guide](docs/guide.md) — detailed setup, workflows, commands, configuration, and troubleshooting.
 - [Verification report](QA_REPORT.md) — test results across Python versions, capture regressions, browser checks, and remaining live-provider checks.
 - [v1 specification](spec.md) and [acceptance review](ACCEPTANCE.md) — the design and original acceptance results.
