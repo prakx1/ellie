@@ -17,6 +17,24 @@ under .git; they are not pushed. The repair was published with an explicit
 force-with-lease check against the original remote tip. Runtime code and
 private memory are unchanged by this attribution correction.
 
+## Horizontal architecture visual (2026-11-29)
+
+Replaced the opening auto-layout diagram with docs/images/architecture.svg:
+a horizontal, self-contained vector with clear column headings and consistent
+colors for direct memory tools, automatic capture, and browsing/search. The
+capture worker explicitly lists CLI model calls, JSON validation, deduplication,
+merge, and checkpoints. The Store boundary, authoritative Markdown/conversation
+records, and derived search cache remain distinct. No private data is included.
+
+Kept an editable Mermaid diagram in a collapsed section, changed its direction
+to left-to-right, and styled its component groups. Runtime behavior is unchanged.
+Verified 46 local links/anchors, SVG XML and internal references, accessibility
+labels, horizontal proportions, component coverage, and absence of private data
+in temporary profiles. The artwork and 17-node Mermaid source render in an
+isolated browser without text clipping or page overflow; the final artwork was
+visually inspected. Git whitespace checks pass. No runtime tests were rerun for
+this documentation/assets-only change.
+
 ## Architecture walkthrough (2026-11-29)
 
 Added docs/architecture.md and linked it from README.md. The Mermaid diagram

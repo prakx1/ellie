@@ -14,8 +14,20 @@ choices, and the [user guide](guide.md) covers commands and setup.
 
 ## The complete picture
 
+[![Horizontal Ellie architecture diagram with color-coded paths for memory tools, automatic capture, and browsing](images/architecture.svg)](images/architecture.svg)
+
+Read left to right: **mint** is the direct memory-tool path, **amber** is
+automatic capture, and **blue** is browsing and search. Both save paths meet at
+Store; Markdown and conversation records hold the durable knowledge, while
+SQLite is the rebuildable search cache. Open the image to inspect it at full
+size.
+
+<details>
+<summary>Editable Mermaid diagram</summary>
+
 ```mermaid
-flowchart TB
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "system-ui, sans-serif", "fontSize": "16px", "primaryColor": "#e8f8f3", "primaryTextColor": "#163e36", "primaryBorderColor": "#64b49d", "lineColor": "#708399"}, "flowchart": {"curve": "basis", "nodeSpacing": 32, "rankSpacing": 48}}}%%
+flowchart LR
     Agent["Codex or Claude Code"]
     User["You in a terminal"]
     Browser["Your browser"]
@@ -42,11 +54,23 @@ flowchart TB
     Browser --> Dashboard["Local read-only dashboard"]
     Dashboard -->|"read"| Store
     Dashboard -->|"search"| Index
+
+    classDef direct fill:#e8f8f3,stroke:#64b49d,color:#163e36,rx:12,ry:12
+    classDef capture fill:#fff3df,stroke:#d8a553,color:#624010,rx:12,ry:12
+    classDef storage fill:#f0ebff,stroke:#a08acd,color:#402c65,rx:12,ry:12
+    classDef browse fill:#eaf3ff,stroke:#81a9dd,color:#24446b,rx:12,ry:12
+    class Agent,User,MCP,CLI,Service direct
+    class Hooks,Queue,Worker,Native,Engine,Merge capture
+    class Store,Markdown,Records storage
+    class Browser,Dashboard,Index browse
 ```
 
+</details>
+
 Solid arrows show calls or data flow; routine read responses are omitted.
-The dotted arrow means the search cache is derived from saved Markdown; the
-index code reads it through Store.
+Dashed blue connectors show searches; the dashed purple connector shows the
+cache derived from saved Markdown. The index code reads memory through Store.
+The editable Mermaid version uses a dotted connector only for cache derivation.
 The CLI also exposes operational commands such as capture, install, and doctor;
 those use their own modules rather than going through MemoryService.
 

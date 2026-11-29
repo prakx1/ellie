@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1960" height="920" viewBox="0 0 1960 920" role="img" aria-labelledby="title description">
+  <title id="title">Ellie architecture: one memory, every session</title>
+  <desc id="description">Horizontal architecture diagram. A terminal user calls Ellie CLI, and Codex or Claude Code calls the MCP server; both use MemoryService and the Store interface, implemented by FileStore. Agent lifecycle hooks persist capture jobs. A background worker reads native transcripts without modifying them, invokes codex exec or claude -p, validates JSON, deduplicates and merges into Store. FileStore saves Markdown memories and conversation records. MemoryService and the local read-only dashboard search a rebuildable SQLite cache derived from Markdown. The browser uses the dashboard, which also reads Store.</desc>
+  <defs>
+    <linearGradient id="canvas" x2="1" y2="1">
+      <stop stop-color="#080f1b"/>
+      <stop offset="1" stop-color="#101d30"/>
+    </linearGradient>
+    <linearGradient id="card" x2="0" y2="1">
+      <stop stop-color="#15253a"/>
+      <stop offset="1" stop-color="#101e30"/>
+    </linearGradient>
+    <linearGradient id="store-card" x2="1" y2="1">
+      <stop stop-color="#252442"/>
+      <stop offset="1" stop-color="#17253b"/>
+    </linearGradient>
+    <pattern id="dots" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#546784" opacity="0.16"/>
+    </pattern>
+    <marker id="mint-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1 9 5 1 9Z" fill="#5de4c7"/>
+    </marker>
+    <marker id="amber-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1 9 5 1 9Z" fill="#f6bd68"/>
+    </marker>
+    <marker id="blue-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1 9 5 1 9Z" fill="#7eb7ff"/>
+    </marker>
+    <marker id="purple-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1 9 5 1 9Z" fill="#bcabff"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+      .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: 2.5px; fill: #95a9c4; }
+      .heading { font-size: 23px; font-weight: 600; fill: #f1f6ff; }
+      .small-heading { font-size: 20px; font-weight: 600; fill: #f1f6ff; }
+      .body { font-size: 17px; fill: #afc0d8; }
+      .small { font-size: 14px; fill: #afc0d8; }
+      .label { font-size: 14px; font-weight: 500; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 17px; fill: #f1f6ff; }
+      .node { fill: url(#card); stroke: #30425c; stroke-width: 1; }
+      .wire { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+      .mint { stroke: #5de4c7; marker-end: url(#mint-arrow); }
+      .amber { stroke: #f6bd68; marker-end: url(#amber-arrow); }
+      .blue { stroke: #7eb7ff; marker-end: url(#blue-arrow); }
+      .purple { stroke: #bcabff; marker-end: url(#purple-arrow); }
+      .dashed { stroke-dasharray: 6 7; }
+    </style>
+  </defs>
+
+  <rect width="1960" height="920" rx="24" fill="url(#canvas)"/>
+  <rect width="1960" height="920" rx="24" fill="url(#dots)"/>
+
+  <!-- Title and a stable color key for the three paths. -->
+  <text x="56" y="47" class="eyebrow" style="fill:#5de4c7">ELLIE / ARCHITECTURE</text>
+  <text x="56" y="96" fill="#f1f6ff" font-size="38" font-weight="600">One memory. Every session.</text>
+  <text x="56" y="129" class="body">Explicit saves, automatic capture, and retrieval share the same project memory.</text>
+
+  <g transform="translate(1210 57)">
+    <circle cx="0" cy="0" r="5" fill="#5de4c7"/>
+    <text x="15" y="5" class="label" fill="#d9f9f2">Memory tools</text>
+    <circle cx="179" cy="0" r="5" fill="#f6bd68"/>
+    <text x="194" y="5" class="label" fill="#fce6c5">Automatic capture</text>
+    <circle cx="403" cy="0" r="5" fill="#7eb7ff"/>
+    <text x="418" y="5" class="label" fill="#d4e7ff">Browse / search</text>
+    <text x="0" y="44" class="small">Local Python processes · standard library only</text>
+  </g>
+
+  <path d="M56 159H1900" stroke="#29384f"/>
+  <text x="56" y="193" class="eyebrow">01 / WORKSPACE</text>
+  <text x="380" y="193" class="eyebrow">02 / INTERFACES</text>
+  <text x="725" y="193" class="eyebrow">03 / MEMORY LOGIC</text>
+  <text x="1190" y="193" class="eyebrow">04 / STORE</text>
+  <text x="1540" y="193" class="eyebrow">05 / SAVED KNOWLEDGE</text>
+
+  <!-- Connectors run behind the cards. Bridges mark crossings, not junctions. -->
+  <g class="wire">
+    <path class="mint" d="M296 263H380"/>
+    <path class="mint" d="M296 405H380"/>
+    <path class="mint" d="M610 263H650Q666 263 666 279V294Q666 310 682 310H725"/>
+    <path class="mint" d="M610 420H650Q666 420 666 404V386Q666 370 682 370H725"/>
+    <path class="mint" d="M990 340H1190"/>
+
+    <path class="amber" d="M296 436H318Q334 436 334 452V562Q334 578 350 578H380"/>
+    <path class="amber" d="M610 578H725"/>
+    <path class="amber" d="M965 578H1040"/>
+    <path class="amber" d="M965 718H992Q1008 718 1008 702V672Q1008 656 1024 656H1040"/>
+    <path class="amber" d="M1307 535V400"/>
+
+    <path class="purple" d="M1425 316H1454Q1470 316 1470 300V292Q1470 276 1486 276H1540"/>
+    <path class="purple" d="M1425 362H1454Q1470 362 1470 378V420Q1470 436 1486 436H1540"/>
+    <path class="purple dashed" d="M1900 276H1912Q1928 276 1928 292V690Q1928 706 1912 706H1900"/>
+
+    <path class="blue" d="M296 778H380"/>
+    <path d="M690 590V566" stroke="#0d1929" stroke-width="8"/>
+    <path class="blue" d="M640 757H674Q690 757 690 741V496Q690 480 706 480H1196Q1212 480 1212 464V400"/>
+    <path class="blue dashed" d="M857 400V439Q857 455 873 455H1200Q1212 437 1224 455H1295Q1307 437 1319 455H1464Q1480 455 1480 471V690Q1480 706 1496 706H1540"/>
+    <path class="blue dashed" d="M640 795H1454Q1470 795 1470 779V746Q1470 730 1486 730H1540"/>
+  </g>
+
+  <!-- Small labels sit in open space rather than across a component. -->
+  <text x="1052" y="326" class="label" fill="#5de4c7">read / save</text>
+  <text x="1040" y="438" class="label" fill="#7eb7ff">search</text>
+  <text x="1323" y="492" class="label" fill="#f6bd68">validated merge</text>
+  <text x="744" y="469" class="label" fill="#7eb7ff">read saved memory</text>
+  <text x="1250" y="817" class="label" fill="#7eb7ff">search</text>
+
+  <!-- Workspace and interface cards. -->
+  <g>
+    <rect x="56" y="220" width="240" height="86" rx="14" class="node"/>
+    <text x="76" y="255" class="small-heading">You in a terminal</text>
+    <text x="76" y="281" class="body">Commands you run</text>
+
+    <rect x="56" y="370" width="240" height="100" rx="14" class="node"/>
+    <rect x="76" y="370" width="56" height="3" rx="1.5" fill="#5de4c7"/>
+    <text x="76" y="410" class="small-heading">Codex / Claude Code</text>
+    <text x="76" y="439" class="body">Your coding session</text>
+
+    <rect x="56" y="735" width="240" height="86" rx="14" class="node"/>
+    <text x="76" y="770" class="small-heading">Your browser</text>
+    <text x="76" y="797" class="body">Optional memory viewer</text>
+
+    <rect x="380" y="220" width="230" height="86" rx="14" class="node"/>
+    <text x="402" y="255" class="heading">Ellie CLI</text>
+    <text x="402" y="282" class="body">Terminal interface</text>
+
+    <rect x="380" y="370" width="230" height="100" rx="14" class="node"/>
+    <rect x="402" y="370" width="56" height="3" rx="1.5" fill="#5de4c7"/>
+    <text x="402" y="410" class="heading">MCP server</text>
+    <text x="402" y="439" class="body">Agent memory tools</text>
+
+    <rect x="380" y="535" width="230" height="86" rx="14" class="node"/>
+    <rect x="402" y="535" width="56" height="3" rx="1.5" fill="#f6bd68"/>
+    <text x="402" y="570" class="heading">Lifecycle hooks</text>
+    <text x="402" y="597" class="body">Queue work quickly</text>
+
+    <rect x="380" y="735" width="260" height="86" rx="14" class="node"/>
+    <rect x="402" y="735" width="56" height="3" rx="1.5" fill="#7eb7ff"/>
+    <text x="402" y="770" class="heading">Local dashboard</text>
+    <text x="402" y="797" class="body">Read-only · loopback HTTP</text>
+  </g>
+
+  <!-- Shared memory logic and automatic extraction. -->
+  <g>
+    <rect x="725" y="280" width="265" height="120" rx="16" class="node"/>
+    <rect x="749" y="280" width="64" height="3" rx="1.5" fill="#5de4c7"/>
+    <text x="749" y="326" class="heading">MemoryService</text>
+    <text x="749" y="356" class="body">Load · recall · save</text>
+    <text x="749" y="380" class="small">Context and destination rules</text>
+
+    <rect x="725" y="535" width="240" height="86" rx="14" class="node"/>
+    <rect x="747" y="535" width="56" height="3" rx="1.5" fill="#f6bd68"/>
+    <text x="747" y="570" class="heading">Capture queue</text>
+    <text x="747" y="597" class="body">Jobs persisted on disk</text>
+
+    <rect x="725" y="675" width="240" height="86" rx="14" class="node"/>
+    <text x="747" y="710" class="small-heading">Native transcripts</text>
+    <text x="747" y="737" class="body">Read-only · incremental</text>
+
+    <rect x="1040" y="535" width="385" height="172" rx="16" class="node"/>
+    <rect x="1064" y="535" width="64" height="3" rx="1.5" fill="#f6bd68"/>
+    <text x="1064" y="575" class="heading">Background capture worker</text>
+    <text x="1064" y="607" class="mono">codex exec  /  claude -p</text>
+    <path d="M1064 627H1401" stroke="#30425c"/>
+    <text x="1064" y="652" class="body">Validate JSON · dedupe · merge</text>
+    <text x="1064" y="678" class="small">Advance successful source checkpoints</text>
+  </g>
+
+  <!-- Authoritative content is separate from the derived search cache. -->
+  <g>
+    <rect x="1190" y="280" width="235" height="120" rx="16" fill="url(#store-card)" stroke="#63577f"/>
+    <rect x="1212" y="280" width="64" height="3" rx="1.5" fill="#bcabff"/>
+    <text x="1212" y="321" class="heading">Store interface</text>
+    <text x="1212" y="351" class="body">FileStore implementation</text>
+    <text x="1212" y="379" class="small">Locks + atomic writes</text>
+
+    <rect x="1540" y="220" width="360" height="112" rx="16" class="node"/>
+    <rect x="1564" y="220" width="64" height="3" rx="1.5" fill="#bcabff"/>
+    <text x="1564" y="259" class="heading">Markdown memories</text>
+    <text x="1564" y="289" class="body">Goals · decisions · next steps</text>
+    <text x="1564" y="313" class="small" style="fill:#c5b8ef">Authoritative memory content</text>
+
+    <rect x="1540" y="380" width="360" height="112" rx="16" class="node"/>
+    <rect x="1564" y="380" width="64" height="3" rx="1.5" fill="#bcabff"/>
+    <text x="1564" y="419" class="heading">Conversation records</text>
+    <text x="1564" y="449" class="body">Sources · saved versions · selections</text>
+    <text x="1564" y="473" class="small">Capture checkpoints and attribution</text>
+
+    <rect x="1540" y="650" width="360" height="112" rx="16" class="node"/>
+    <rect x="1564" y="650" width="64" height="3" rx="1.5" fill="#7eb7ff"/>
+    <text x="1564" y="689" class="heading">SQLite search cache</text>
+    <text x="1564" y="719" class="body">FTS5 / LIKE · rebuildable</text>
+    <text x="1564" y="743" class="small">Derived from saved Markdown</text>
+  </g>
+
+  <path d="M56 861H1900" stroke="#29384f"/>
+  <text x="56" y="892" class="small">Solid: calls or data flow · Dashed: search or derived cache · Routine responses omitted</text>
+  <text x="1190" y="892" class="small">Memory stays local. Extraction uses your CLI's model provider.</text>
+</svg>
