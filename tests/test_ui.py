@@ -9,12 +9,55 @@ import threading
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import urlopen
+from unittest.mock import patch
 
 from ellie.ui import make_server, snapshot
 from tests.support import IsolatedTest
 
 
 class UITests(IsolatedTest):
+    def test_refresh_reuses_documents_and_detects_external_changes(self):
+        self.memory()
+        self.store.add_item(self.project, "work", "N", "Initial observation", {}, session="chat-a")
+        other = "local/other"
+        self.store.create_memory(other, "work")
+        self.store.add_item(other, "work", "N", "Other observation", {}, session="chat-b")
+        self.server()
+        with patch.object(self.store, "read_memory", wraps=self.store.read_memory) as reads:
+            first = self.get("/api/snapshot", project=self.project)
+            cold = reads.call_count
+            self.assertEqual(cold, len(self.store.memory_versions()))
+            self.assertEqual(self.get("/api/snapshot", project=self.project)["project"], first["project"])
+            self.assertEqual(reads.call_count, cold, "Unchanged refresh reparses saved documents")
+            path = self.store.memory_path(other, "work")
+            path.write_text(path.read_text().replace("Other observation", "Revised observation"))
+            switched = self.get("/api/snapshot", project=other)
+            self.assertEqual(reads.call_count, cold + 1)
+            self.assertIn("Revised observation", json.dumps(switched["project"]["memories"]))
+            self.assertNotIn("Initial observation", json.dumps(switched["project"]["memories"]))
+            self.store.write_sessions(other, {"chat-b": {"items": ["N1"], "summary": "New summary without a Markdown edit"}})
+            fresh = self.get("/api/snapshot", project=other)
+            self.assertEqual(fresh["project"]["conversations"][0]["summary"], "New summary without a Markdown edit")
+            self.assertEqual(reads.call_count, cold + 1)
+
+    def test_cached_snapshot_tracks_archive_deletion_and_new_projects(self):
+        self.memory()
+        self.store.add_item(self.project, "work", "N", "Keep while archived", {})
+        self.server()
+        self.get("/api/snapshot", project=self.project)
+        self.store.move_memory(self.project, "work", True)
+        archived = self.get("/api/snapshot", project=self.project)
+        row = next(memory for memory in archived["project"]["memories"] if memory["name"] == "work")
+        self.assertTrue(row["archived"])
+        self.store.memory_path(self.project, "work").unlink()
+        deleted = self.get("/api/snapshot", project=self.project)
+        self.assertNotIn("Keep while archived", json.dumps(deleted["project"]["memories"]))
+        self.assertEqual(deleted["projects"][0]["items"], 0)
+        self.store.create_memory("local/new", "work")
+        added = self.get("/api/snapshot", project="local/new")
+        self.assertEqual(added["project"]["id"], "local/new")
+        self.assertEqual(len(added["projects"]), 2)
+
     def test_conversation_catalog_exposes_content_previews_over_http(self):
         self.memory()
         self.store.add_item(self.project, "work", "N", "Configure deployment", {}, session="chat-a")

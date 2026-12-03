@@ -143,6 +143,11 @@ page reads saved state; it does not initiate an extraction or update an open
 agent's context. The dashboard can maintain the derived search cache while
 remaining read-only for memory and capture jobs.
 
+The server also caches parsed Markdown documents using Store-provided file
+versions, reloading only changed files. Each request reads fresh conversation
+and capture metadata and rebuilds its selected view, so the cache preserves
+conversation restrictions and reflects external edits.
+
 ## How projects, workstreams, conversations, and items relate
 
 | Concept | What it represents | Example |

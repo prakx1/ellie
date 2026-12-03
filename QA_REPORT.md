@@ -1,5 +1,44 @@
 # Ellie verification
 
+## 0.3.8 dashboard performance — 2026-12-03
+
+Reproduced a slow snapshot with fictional projects in temporary profiles. A
+45-project, 2,592-item store took 4.05–4.16 seconds to return an empty selected
+project. Profiling found 11,006 frontmatter reads and 276 memory-file reads in
+one snapshot. Resolving the document name once removes repeated whole-document
+splitting; a per-server parsed-document cache uses Store versions and builds
+detailed payloads only for the selected project. Metadata stays request-local,
+and final responses/source selections are never cached.
+
+The same synthetic cold snapshots now take 0.15–0.17 seconds. Warm HTTP
+snapshots take 0.06–0.09 seconds; a 900-item project (about 3 MB of JSON) takes
+0.12–0.14 seconds. Chrome loaded that project in 145 ms and rendered all 900
+library cards in 123 ms. A selected-chat view retained its 300 matching items
+across refreshes, with no error or page overflow. These are local observations,
+not cross-machine performance guarantees.
+
+| Check | Result |
+| --- | --- |
+| Full source suite, Python 3.10.20 | 159 passed in 127.7s |
+| Full source suite, Python 3.14.3 | 159 passed in 109.7s |
+| Clean Python 3.10 wheel: UI, parser/version regressions, external-edit search | 14 passed in 6.3s; source imports excluded |
+| Runtime comparison | All 31 wheel/source/installed files match; version 0.3.8; no runtime dependencies |
+
+Regression tests failed before the fix for repeated frontmatter parsing,
+content reads during version checks, and reparsing unchanged HTTP refreshes.
+Tests also cover external edits to other projects, metadata-only updates,
+archives, deletions, newly registered projects, historical source filtering,
+HTTP boundaries, and read-only operation. The Store interface is unchanged.
+
+Separately, read-only operational checks found a 5.11-second snapshot response
+before the update while static assets loaded in milliseconds. After updating
+the installed package and restarting the dashboard, the first snapshot took
+0.27 seconds and repeat requests took 0.09–0.11 seconds. The largest project's
+response took 0.18 seconds. Live capture continued independently, so these
+operational timings are not a controlled benchmark. No private store contents
+were copied into fixtures or committed; only synthetic data was used for
+development, profiling, and automated/browser tests.
+
 ## Live Claude operational capture — 2026-11-27
 
 An owner-initiated conversation provides the first observed normal-profile

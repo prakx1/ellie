@@ -2,20 +2,109 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 import json
 from pathlib import Path
 import sqlite3
+from threading import Lock
 from urllib.parse import parse_qs, urlsplit
 import webbrowser
 
 from .index import Index
 from .conversations import list_conversations, memberships, selected_items
-from .model import ITEM_SECTIONS
+from .model import ITEM_SECTIONS, MemoryMeta
 from .privacy import health
 from .store import Store
+
+
+@dataclass(frozen=True)
+class _Document:
+    """Parsed, read-only viewer data, rebuilt when its Store version changes."""
+
+    name: str
+    meta: dict
+    sections: dict
+    items: tuple
+    text: str
+
+    @classmethod
+    def read(cls, store, project, name):
+        memory = store.read_memory(project, name)
+        return cls(name, memory.meta, memory.sections, tuple(memory.items), memory.render())
+
+    def render(self):
+        return self.text
+
+
+class _SnapshotView:
+    """Reuse documents and read mutable metadata once within one HTTP request."""
+
+    def __init__(self, store, projects, documents, versions):
+        self.store = store
+        self.projects = projects
+        self.versions = versions
+        self.documents = {project: [] for project in projects}
+        for (project, _), document in documents.items():
+            self.documents.setdefault(project, []).append(document)
+        for project, memories in self.documents.items():
+            memories.sort(key=lambda memory: (memory.name != "project", versions[project, memory.name][2], memory.name))
+        self.sessions = {}
+        self.local = {}
+        self.pending = None
+
+    @property
+    def pending_problems(self):
+        return self.store.pending_problems
+
+    def list_projects(self):
+        return self.projects
+
+    def iter_memories(self, project):
+        return iter(self.documents.get(project, ()))
+
+    def list_memories(self, project, archived=False):
+        return [MemoryMeta(document.name, archived=archived)
+                for document in self.iter_memories(project)
+                if document.name != "project" and self.versions[project, document.name][2] == archived]
+
+    def read_sessions(self, project):
+        if project not in self.sessions:
+            self.sessions[project] = self.store.read_sessions(project)
+        return self.sessions[project]
+
+    def read_local(self, name):
+        if name not in self.local:
+            self.local[name] = self.store.read_local(name)
+        return self.local[name]
+
+    def list_pending(self):
+        if self.pending is None:
+            self.pending = self.store.list_pending()
+        return self.pending
+
+
+class SnapshotCache:
+    """Cache parsed documents, never conversation filters or final responses."""
+
+    def __init__(self, store: Store):
+        self.store = store
+        self.documents = {}
+        self.lock = Lock()
+
+    def snapshot(self, selected=None, conversations=None):
+        with self.lock:
+            versions = self.store.memory_versions()
+            for key in self.documents.keys() - versions.keys():
+                del self.documents[key]
+            for key, version in versions.items():
+                if key not in self.documents or self.documents[key][0] != version:
+                    self.documents[key] = (version, _Document.read(self.store, *key))
+            view = _SnapshotView(self.store, self.store.list_projects(),
+                                 {key: value[1] for key, value in self.documents.items()}, versions)
+            return _snapshot(view, selected, conversations)
 
 
 def item_payload(item, name, archived, belonging):
@@ -50,25 +139,22 @@ def scoped_memories(store, project, conversations, current):
 
 def snapshot(store: Store, selected: str | None = None, conversations: list[str] | None = None) -> dict:
     """Read saved documents and capture records without loading a memory in an agent."""
+    return SnapshotCache(store).snapshot(selected, conversations)
+
+
+def _snapshot(store, selected, conversations):
     projects = []
     documents = {}
     for project in store.list_projects():
-        memories = []
-        belonging = memberships(store, project)
+        memories = list(store.iter_memories(project))
         archived = {meta.name for meta in store.list_memories(project, True)}
-        for memory in store.iter_memories(project):
-            memories.append({
-                "name": memory.name, "meta": memory.meta, "sections": memory.sections,
-                "archived": memory.name in archived, "raw": memory.render(),
-                "items": [item_payload(item, memory.name, memory.name in archived, belonging) for item in memory.items],
-            })
-        documents[project] = memories
-        shared = next((m for m in memories if m["name"] == "project"), {})
+        documents[project] = (memories, archived)
+        shared = next((memory.meta for memory in memories if memory.name == "project"), {})
         projects.append({
             "id": project, "name": project.rsplit("/", 1)[-1],
-            "description": shared.get("meta", {}).get("description", ""),
-            "workstreams": sum(m["name"] != "project" and not m["archived"] for m in memories),
-            "items": sum(len(m["items"]) for m in memories),
+            "description": shared.get("description", ""),
+            "workstreams": sum(memory.name != "project" and memory.name not in archived for memory in memories),
+            "items": sum(len(memory.items) for memory in memories),
         })
     if selected is None:
         selected = projects[0]["id"] if projects else None
@@ -76,16 +162,26 @@ def snapshot(store: Store, selected: str | None = None, conversations: list[str]
         raise FileNotFoundError("Project not found")
     detail = None
     if selected:
+        memories, archived = documents[selected]
+        if conversations is None:
+            belonging = memberships(store, selected)
+            current = [{"name": memory.name, "meta": memory.meta, "sections": memory.sections,
+                        "archived": memory.name in archived, "raw": memory.render(),
+                        "items": [item_payload(item, memory.name, memory.name in archived, belonging)
+                                  for item in memory.items]} for memory in memories]
+        else:
+            current = scoped_memories(store, selected, conversations,
+                                      [{"name": memory.name, "archived": memory.name in archived}
+                                       for memory in memories])
         sessions = store.read_sessions(selected)
         pending = [job for job in store.list_pending() if job.get("project") == selected]
         if conversations is not None:
-            documents[selected] = scoped_memories(store, selected, conversations, documents[selected])
             sessions = {id: record for id, record in sessions.items() if id in conversations}
             pending = [job for job in pending if job.get("session_id") in conversations]
         # Do not expose archives/transcripts, source paths, prompts or arbitrary job data.
         keys = ("agent", "started", "ended", "capture", "memories", "items", "error")
         detail = {
-            "id": selected, "memories": documents[selected],
+            "id": selected, "memories": current,
             "sessions": [{"id": id, **{k: record[k] for k in keys if k in record}}
                          for id, record in sessions.items() if isinstance(record, dict)],
             "pending": [{"id": job.get("run_id", ""),
@@ -101,6 +197,7 @@ def snapshot(store: Store, selected: str | None = None, conversations: list[str]
 class DashboardServer(ThreadingHTTPServer):
     def __init__(self, store: Store, port: int, project: str | None = None):
         self.store = store
+        self.snapshots = SnapshotCache(store)
         self.project = project
         super().__init__(("127.0.0.1", port), DashboardHandler)
         self.timeout = 1
@@ -156,7 +253,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 self._send(200, data, kind + "; charset=utf-8")
             elif route.path == "/api/snapshot":
                 project = query.get("project", [self.server.project])[0]
-                self._send(200, snapshot(self.server.store, project, conversations))
+                self._send(200, self.server.snapshots.snapshot(project, conversations))
             elif route.path == "/api/search":
                 project = query.get("project", [self.server.project])[0]
                 if project not in self.server.store.list_projects():

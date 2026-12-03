@@ -284,13 +284,14 @@ class Memory:
 
     def _item_spans(self) -> list[tuple[int, int, Item]]:
         spans = []
+        name = self.name
         for _, body, end, section in self._sections():
             headings = _headings(self.text[body:end], 3)
             for i, (start, _, _) in enumerate(headings):
                 stop = headings[i + 1][0] if i + 1 < len(headings) else end - body
                 raw = self.text[body + start:body + stop]
                 if ITEM_HEADER.fullmatch(raw.splitlines()[0]):
-                    spans.append((body + start, body + stop, Item(raw, self.name, section)))
+                    spans.append((body + start, body + stop, Item(raw, name, section)))
         return spans
 
     @property

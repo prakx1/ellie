@@ -216,8 +216,20 @@ class FileStore:
         return info.st_mtime_ns, info.st_size, path.parent.name == "archive"
 
     def memory_versions(self) -> dict[tuple[str, str], tuple[int, int, bool]]:
-        return {(project, memory.name): self.memory_version(project, memory.name)
-                for project in self.list_projects() for memory in self.iter_memories(project)}
+        versions = {}
+        for project in self.list_projects():
+            files = [self.memory_path(project, "project")]
+            for folder in ("memories", "archive"):
+                files.extend(sorted(self.path("projects", project, folder).glob("*.md")))
+            for file in files:
+                name = validate_name(file.stem)
+                path = self.path(str(file.relative_to(self.root)))
+                try:
+                    info = path.stat()
+                except FileNotFoundError:
+                    continue  # An external editor may remove a file after listing it.
+                versions[project, name] = (info.st_mtime_ns, info.st_size, path.parent.name == "archive")
+        return versions
 
     def _notify(self, project: str, name: str) -> None:
         saved = datetime.now(timezone.utc).isoformat(timespec="microseconds")

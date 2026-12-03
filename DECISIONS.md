@@ -1,5 +1,23 @@
 # Decisions
 
+## Dashboard scaling (0.3.8, 2026-12-03)
+
+- Resolve a document's name once when parsing its items. Recomputing it for
+  each item repeatedly split the whole Markdown file and made large files
+  expensive to read. Parsing/rendering semantics stay lossless.
+- Keep a per-server cache of parsed viewer documents keyed by the existing
+  Store memory versions. FileStore obtains those versions from file metadata,
+  without parsing Markdown. The Store interface is unchanged.
+- Build detailed payloads only for the selected project. Other projects need
+  sidebar metadata/counts. Reuse unchanged parsed files and evict removed ones;
+  detect external edits, moves, and newly registered projects each request.
+- Cache neither final responses nor source selections. Conversation registries,
+  pending jobs, privacy policy, and save state are read afresh per request, with
+  repeated reads shared only within that request. Selection filtering still
+  runs on the server before returning content.
+- Serialize cache refreshes across HTTP threads. This remains a read-only
+  dashboard optimization, with no new runtime dependency or repository write.
+
 ## Physical history and extraction checkpoints (0.3.7, 2026-11-26)
 
 - Codex rollout filenames can identify different physical branches with the

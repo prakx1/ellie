@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from ellie.model import Item, Memory, normalized_title
 
@@ -40,6 +41,19 @@ Some free text.
 
 
 class ModelTests(unittest.TestCase):
+    def test_item_parsing_reads_document_name_once(self):
+        memory = Memory.new("work")
+        memory.set_section("Notes", "\n".join(
+            Item.create(f"N{index}", f"Observation {index}",
+                        {"date": "2026-12-03", "source": "you · manual"}).raw
+            for index in range(1, 51)))
+        with patch.object(memory, "_frontmatter", wraps=memory._frontmatter) as frontmatter:
+            items = memory.items
+        self.assertEqual(len(items), 50)
+        self.assertTrue(all(item.memory == "work" for item in items))
+        self.assertLessEqual(frontmatter.call_count, 1,
+                             "Item parsing rescans the entire document for every item")
+
     def test_byte_exact_roundtrips(self):
         for text in (SAMPLE, SAMPLE.rstrip(), SAMPLE.replace("\n", "\r\n"), "", "No frontmatter\n", "\ufeff" + SAMPLE):
             with self.subTest(text=text[:20]):

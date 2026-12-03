@@ -16,6 +16,18 @@ DECISION = {"status": "active", "chosen": "files", "why": "readable"}
 
 
 class StoreTests(IsolatedTest):
+    def test_memory_versions_only_reads_file_metadata(self):
+        self.memory()
+        self.store.create_memory(self.project, "old")
+        self.store.move_memory(self.project, "old", True)
+        with patch.object(self.store, "read_memory", side_effect=AssertionError("Version checks must not parse Markdown")):
+            versions = self.store.memory_versions()
+        self.assertEqual(set(versions), {(self.project, name) for name in ("project", "work", "old")})
+        self.assertFalse(versions[self.project, "work"][2])
+        self.assertTrue(versions[self.project, "old"][2])
+        for (project, name), version in versions.items():
+            self.assertEqual(version, self.store.memory_version(project, name))
+
     def test_protocol_and_no_read_side_effects(self):
         empty = FileStore(self.root / "absent")
         self.assertIsInstance(empty, Store)

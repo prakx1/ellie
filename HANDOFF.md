@@ -17,6 +17,34 @@ under .git; they are not pushed. The repair was published with an explicit
 force-with-lease check against the original remote tip. Runtime code and
 private memory are unchanged by this attribution correction.
 
+## Dashboard performance repair (0.3.8, 2026-12-03)
+
+Reproduced slow dashboard snapshots with a synthetic 45-project, 2,592-item
+store: 4.05–4.16s to return a small selected view. Repeated document-name lookup
+split whole Markdown files per item. Hoisted it out of item parsing, made
+FileStore.memory_versions metadata-only, cached parsed viewer documents by
+Store version, and built detailed payloads only for the selected project.
+Mutable metadata is reread per request and source filtering runs afresh; the
+Store interface and read-only dashboard contract are unchanged.
+
+The synthetic cold snapshot is now 0.15–0.17s and warm HTTP requests 0.06–0.09s.
+Chrome loaded a 900-item project in 145ms and rendered its library in 123ms;
+selected-chat refreshes retained the intended 300 items. All 159 source tests
+pass on Python 3.10.20 and 3.14.3; 14 focused tests pass from a clean 3.10 wheel
+with source imports excluded. All 31 source/wheel/installed runtime files match,
+with no runtime dependencies. See QA_REPORT.md for measured scope.
+
+The owner installation is 0.3.8 and the dashboard was restarted on port 8767.
+Read-only operational requests improved from 5.11s to 0.27s cold and
+0.09–0.11s warm; the largest project returned in 0.18s. Live data and capture
+continued independently. Private content stayed outside fixtures and Git;
+development/test profiles and stores were temporary and fictional.
+
+Next: the separate benchmark preflight findings remain open, including capture
+reference authorization, readiness gating, usage accounting, and oversized
+text-record handling. This performance repair does not complete those tasks or
+the authenticated isolated-provider suite.
+
 ## Horizontal architecture visual (2026-11-29)
 
 Replaced the opening auto-layout diagram with docs/images/architecture.svg:
