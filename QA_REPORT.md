@@ -1,5 +1,26 @@
 # Ellie verification
 
+## 0.3.9 dashboard number readability — 2026-12-04
+
+Improved the owner-requested summary and project-card numbers: larger bold
+totals, darker labels, locale-aware grouping, tabular figures, and project-count
+badges that remain rendered on mobile. A two-column layout at medium widths
+and wrapped-label spacing on mobile keep counters readable without clipping.
+
+All 11 existing UI tests pass on Python 3.14.3 in 6.0s. JavaScript syntax and
+Git whitespace checks pass. Real-browser checks use only fictional projects in
+temporary profiles: 320/390/768/1024/1440px viewports, zero/ordinary/large grouped
+values, no clipped counters or page overflow, mobile badges visible, and text
+contrast of 5.37:1 or better for the affected elements. Desktop/mobile views
+were visually inspected. The wheel matches all 31 source runtime files and has
+no runtime dependencies. The full backend suite from 0.3.8 was not rerun for
+this presentation-only change.
+
+The owner installation is 0.3.9. After restarting the local dashboard, read-only
+HTTP checks confirm that served CSS and JavaScript match the tested source.
+Native configuration and saved memory were not used as development fixtures;
+private screenshots and memory contents remain outside the repository.
+
 ## 0.3.8 dashboard performance — 2026-12-03
 
 Reproduced a slow snapshot with fictional projects in temporary profiles. A

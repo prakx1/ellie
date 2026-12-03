@@ -17,6 +17,28 @@ under .git; they are not pushed. The repair was published with an explicit
 force-with-lease check against the original remote tip. Runtime code and
 private memory are unchanged by this attribution correction.
 
+## Dashboard number readability (0.3.9, 2026-12-04)
+
+The owner identified the top summary cards and project cards as hard to read.
+Reproduced 29px medium-weight totals with tight tracking, 10px faded project
+counts, and project counts hidden entirely below the mobile breakpoint. Made
+totals 40px/32px and bold, improved label/subtitle contrast, used tabular figures
+and locale-aware grouping, and added clear project-count badges that remain
+rendered on mobile. Medium widths use two columns; mobile headers reserve room
+for wrapped labels to align totals. Changed only presentation and the version.
+
+All 11 existing UI unittest checks pass on Python 3.14.3 (6.0s); JavaScript
+syntax and whitespace checks pass. Browser checks with fictional data cover
+320, 390, 768, 1024, and 1440px widths, zero and large grouped counts, no clipped
+counters/page overflow, and mobile badge visibility. Measured text contrast
+for the affected elements is at least 5.37:1; desktop/mobile views were visually
+inspected. All development/test profiles and stores were temporary.
+
+Installed 0.3.9 and restarted the dashboard on port 8767. Read-only operational
+checks confirm it serves the exact tested CSS/JavaScript. No private data or
+screenshots are committed. The separate capture/benchmark issues listed below
+remain open; this change does not alter capture, count meanings, or filtering.
+
 ## Dashboard performance repair (0.3.8, 2026-12-03)
 
 Reproduced slow dashboard snapshots with a synthetic 45-project, 2,592-item

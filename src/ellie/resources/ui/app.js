@@ -3,6 +3,7 @@
 const $ = (selector) => document.querySelector(selector);
 const types = {D: "Decisions", R: "Results", F: "Findings", Q: "Questions", N: "Notes"};
 const singular = {D: "Decision", R: "Result", F: "Finding", Q: "Question", N: "Note"};
+const numberFormatter = new Intl.NumberFormat();
 const state = {data: null, project: null, memory: "", type: "", view: "overview", archived: false, query: "", hits: null, conversations: null, picked: new Set()};
 let searchRequest = 0;
 let snapshotRequest = 0;
@@ -94,7 +95,7 @@ async function search() {
 }
 function render() {
   const data = state.data;
-  $("#project-count").textContent = data.projects.length;
+  $("#project-count").textContent = numberFormatter.format(data.projects.length);
   $("#projects").replaceChildren(...data.projects.map(project => {
     const node = button("", "project-button" + (project.id === state.project ? " active" : ""), () => refresh(project.id));
     node.setAttribute("aria-current", project.id === state.project ? "page" : "false");
@@ -102,7 +103,7 @@ function render() {
     node.append(el("span", "project-icon", "▣"));
     const copy = el("span", "project-copy");
     copy.append(el("span", "project-name", project.name), el("span", "project-sub", project.id.split("/").slice(0, -1).join("/")));
-    node.append(copy, el("span", "project-total", project.items));
+    node.append(copy, el("span", "project-total", numberFormatter.format(project.items)));
     return node;
   }));
   const active = data.projects.find(project => project.id === state.project);
@@ -120,7 +121,7 @@ function render() {
   $("#stats").replaceChildren(...cards.map(([label, count, subtitle, symbol]) => {
     const node = el("div", "stat"), top = el("div", "stat-top", label);
     top.append(el("span", "stat-symbol", symbol));
-    node.append(top, el("div", "stat-number", count), el("div", "stat-sub", subtitle));
+    node.append(top, el("div", "stat-number", numberFormatter.format(count)), el("div", "stat-sub", subtitle));
     return node;
   }));
   const available = memories().filter(memory => state.archived || !memory.archived);
