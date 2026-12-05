@@ -143,6 +143,14 @@ page reads saved state; it does not initiate an extraction or update an open
 agent's context. The dashboard can maintain the derived search cache while
 remaining read-only for memory and capture jobs.
 
+Opening **Your messages** is a separate explicit read. The shared
+[history reader](../src/ellie/history.py) resolves that conversation's native
+Codex or Claude files, verifies the project, follows bounded Codex parent
+prefixes, and filters user text. If native sources are missing, it reads the
+permitted selected archives through Store. The CLI and dashboard use the same
+reader and export formatter. History never enters the ordinary snapshot or
+memory index; source and gap metadata accompany paginated messages and exports.
+
 The server also caches parsed Markdown documents using Store-provided file
 versions, reloading only changed files. Each request reads fresh conversation
 and capture metadata and rebuilds its selected view, so the cache preserves
@@ -230,6 +238,7 @@ checkpoint matches the current native transcript and no chunks remain.
 | Native session discovery and CLI flags | [agents/codex.py](../src/ellie/agents/codex.py), [agents/claude.py](../src/ellie/agents/claude.py) |
 | Startup picker and briefing | [launch.py](../src/ellie/launch.py), [briefing.py](../src/ellie/briefing.py), [preview.py](../src/ellie/preview.py) |
 | Local dashboard | [ui.py](../src/ellie/ui.py), [UI assets](../src/ellie/resources/ui) |
+| Conversation messages and export | [history.py](../src/ellie/history.py), [history.js](../src/ellie/resources/ui/history.js) |
 | Setup, diagnostics, and historical capture | [install.py](../src/ellie/install.py), [doctor.py](../src/ellie/doctor.py), [backfill.py](../src/ellie/backfill.py) |
 | Capture privacy and text filtering | [privacy.py](../src/ellie/privacy.py), [redact.py](../src/ellie/redact.py) |
 

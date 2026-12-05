@@ -58,6 +58,12 @@ def parser() -> argparse.ArgumentParser:
     recall.add_argument("--conversation", dest="conversations", action="append")
     conversations = commands.add_parser("conversations", help="List this project's saved conversations and source item IDs")
     conversations.add_argument("--json", action="store_true")
+    messages = commands.add_parser("messages", help="View or export your messages from one local conversation")
+    messages.add_argument("conversation", help="Conversation ID from ellie conversations")
+    messages.add_argument("--json", action="store_true", help="Print messages and coverage metadata as JSON")
+    messages.add_argument("--branch", help="Select a physical Codex history instead of the most recently updated one")
+    messages.add_argument("--offset", type=int, default=0)
+    messages.add_argument("--limit", type=int, help="Print a page of 1–200 messages (default: all available)")
     timeline = commands.add_parser("timeline", help="Show items around a historical ID")
     timeline.add_argument("anchor", nargs="?")
     timeline.add_argument("--conversation", dest="conversations", action="append")
@@ -272,6 +278,15 @@ def main(argv: list[str] | None = None) -> int:
             from .ui import run
             from .store import FileStore
             return run(FileStore(), port=options.port, open_browser=not options.no_open)
+        if options.command == "messages":
+            from .history import format_messages, read_messages
+            from .store import FileStore
+            store = FileStore()
+            project, _ = store.resolve_project(Path.cwd())
+            data = read_messages(store, project, options.conversation, branch=options.branch,
+                                 offset=options.offset, limit=options.limit)
+            print(json.dumps(data, ensure_ascii=False, indent=2) if options.json else format_messages(data), end="\n")
+            return 0
         if options.command == "mcp":
             from .mcp_server import main as mcp
             return mcp()

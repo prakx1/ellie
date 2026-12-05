@@ -1,4 +1,4 @@
-"""Loopback-only, read-only dashboard. No model calls or agent session scanning."""
+"""Loopback-only dashboard; native message history is read only on explicit request."""
 
 from __future__ import annotations
 
@@ -246,6 +246,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         try:
             assets = {"/": ("index.html", "text/html"),
                       "/assets/style.css": ("style.css", "text/css"),
+                      "/assets/history.js": ("history.js", "text/javascript"),
                       "/assets/app.js": ("app.js", "text/javascript")}
             if route.path in assets:
                 name, kind = assets[route.path]
@@ -265,6 +266,27 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 with Index(self.server.store) as index:
                     hits = index.recall(term, project=project, limit=500, include_superseded=True, conversations=conversations) if term else []
                 self._send(200, {"items": [hit.as_dict() for hit in hits]})
+            elif route.path in {"/api/messages", "/api/messages/export"}:
+                from .history import format_messages, read_messages
+                project = query.get("project", [self.server.project])[0]
+                if project not in self.server.store.list_projects():
+                    raise FileNotFoundError("Project not found")
+                if len(query.get("conversation", [])) != 1:
+                    raise ValueError("Choose exactly one conversation")
+                conversation = query["conversation"][0]
+                if query.get("scope") == ["selected"] and conversation not in query.get("allowed_conversation", []):
+                    raise ValueError("This conversation is outside the selected context")
+                exporting = route.path.endswith("/export")
+                format = query.get("format", ["json"])[0]
+                if format not in {"text", "json"}:
+                    raise ValueError("Export format must be text or json")
+                data = read_messages(self.server.store, project, conversation,
+                    branch=query.get("branch", [None])[0], offset=0 if exporting else int(query.get("offset", ["0"])[0]),
+                    limit=None if exporting else int(query.get("limit", ["50"])[0]))
+                if exporting and format == "text":
+                    self._send(200, format_messages(data).encode("utf-8"), "text/plain; charset=utf-8")
+                else:
+                    self._send(200, data)
             else:
                 self._send(404, {"error": "Not found"})
         except FileNotFoundError as exc:

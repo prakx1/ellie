@@ -1,5 +1,31 @@
 # Decisions
 
+## On-demand conversation messages (0.4.0, 2026-12-05)
+
+- Read native Codex and Claude files locally for an explicitly requested
+  conversation, verifying project identity from native metadata. Reuse the
+  existing root overrides. Viewing and export do not depend on extraction,
+  call a model, persist another copy, or mutate agent files or repositories.
+- Use Ellie archives through Store only when native history is unavailable.
+  The registry selects archives and exact inherited parent prefixes; derive
+  only the same-session base archive when an initial full capture precedes
+  incremental parts. Do not concatenate unrelated files or parallel branches.
+- Keep physical Codex histories selectable. Default to the newest modified
+  matching native file, disclose alternatives, and pin subsequent page/export
+  requests to the selected branch. Honor the parent byte boundary.
+- Match replayed legacy records using their timestamp, filtered content and
+  occurrence number, preserving repeated prompts within a history. Pair Codex
+  event/response representations by native ID or matching timestamp/content;
+  retain fallback-only turns when formats are mixed.
+- Filter private text and credentials on every output path. Exclusions block
+  viewing; archives-off disables archive fallback. Explicit native viewing
+  remains read-only when archives are off or capture is paused.
+- Share one reader across CLI and dedicated same-origin dashboard endpoints.
+  Load 50 messages per page; export all available messages. Enforce a 32 MiB
+  read budget and 4 MiB record limit, and disclose missing/partial history.
+  Leave ordinary snapshots, memory briefings, MCP source selection and memory
+  search unchanged. No additional SQLite cache is needed for this first view.
+
 ## Dashboard scaling (0.3.8, 2026-12-03)
 
 - Resolve a document's name once when parsing its items. Recomputing it for

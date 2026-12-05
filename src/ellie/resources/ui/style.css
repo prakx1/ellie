@@ -1342,3 +1342,23 @@ dd {
   .capture-health { gap: 9px; font-size: 9px; }
   .tabs { gap: 17px; }
 }
+
+/* Message history is loaded separately from the dashboard snapshot. */
+#history {width:min(920px,calc(100vw - 32px));}
+#history h2 {overflow-wrap:anywhere;}
+.history-meta {color:#52665c;font-size:13px;line-height:1.6;overflow-wrap:anywhere;}
+.history-warnings {border-left:3px solid #b78335;padding-left:12px;color:#795116;font-size:13px;line-height:1.6;}
+.history-warnings:empty {display:none;}
+.history-branch {display:grid;gap:8px;margin:18px 0;}
+.history-branch select {max-width:100%;min-width:0;padding:8px;border:1px solid var(--line);border-radius:6px;background:white;}
+.history-actions {display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:20px 0;}
+.history-actions button,.history-actions a,.history-pagination button {border:1px solid #b9c7b3;background:#edf3e7;border-radius:6px;padding:9px 12px;font-size:12px;}
+.history-actions a:hover,.history-actions button:hover {background:#e1ebd8;}
+#history-copy-status {color:#426445;font-size:12px;}
+.history-messages {list-style:none;padding:0;counter-reset:none;}
+.history-message {border:1px solid var(--line);border-radius:10px;background:#f8faf5;padding:16px;margin:14px 0;}
+.history-message-header {display:flex;align-items:center;justify-content:space-between;gap:12px;color:#52665c;font-size:12px;}
+.history-message-header button {border:0;background:transparent;color:#345f40;padding:5px;}
+.history-message-text {font:14px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 0;}
+.history-pagination {display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:18px;font-size:12px;}
+.history-empty {color:#52665c;line-height:1.7;padding:16px 0;}

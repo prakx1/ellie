@@ -9,6 +9,16 @@ from tests.support import IsolatedTest
 
 
 class CLITests(IsolatedTest):
+    def test_messages_export_reads_native_history_without_creating_memory_or_consuming_summaries(self):
+        from tests.fake_agents import write_session
+        session = write_session(self, "claude", count=3)
+        before = list(self.store.root.rglob("*"))
+        data = json.loads(self.cli("messages", session.id, "--json").stdout)
+        self.assertEqual(data["total"], 3)
+        self.assertEqual(data["messages"][2]["text"], "User prompt 2")
+        self.assertIn("User prompt 0", self.cli("messages", session.id).stdout)
+        self.assertEqual(list(self.store.root.rglob("*")), before)
+
     def setUp(self):
         super().setUp()
         self.checkout = self.root / "checkout"

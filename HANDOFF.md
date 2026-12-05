@@ -17,6 +17,39 @@ under .git; they are not pushed. The repair was published with an explicit
 force-with-lease check against the original remote tip. Runtime code and
 private memory are unchanged by this attribution correction.
 
+## Conversation message viewer and export (0.4.0, 2026-12-05)
+
+Implemented native-session-first user-message retrieval for Codex and Claude,
+independent of extraction success. The shared history reader validates project
+identity, filters private text/credentials, follows exact Codex parent byte
+prefixes, discloses physical branches, and falls back to registered permitted
+archives. Initial full captures followed by incremental parts are supported.
+Legacy inherited replay records are deduplicated while genuine repeated user
+prompts stay present. Missing/malformed sources and read limits are disclosed.
+
+`ellie messages ID` prints all available messages; `--json`, `--branch`, and
+`--offset/--limit` support exports and paging. The read-only dashboard adds
+Conversations → Your messages with 50-message pages, individual/page copy,
+text/JSON downloads, branch selection, and source/gap notices. Ordinary refresh
+does not read transcripts. Same-origin checks and selected-conversation scopes
+apply; excluded conversations are blocked. Archives-off disables archive
+fallback while explicit filtered native reads remain available without copying.
+
+README, user guide, design walkthrough, and DECISIONS document the feature.
+All development fixtures, profiles, source archives, screenshots and package
+builds are temporary and fictional. Python 3.10 and 3.14 suites pass; clean
+Python 3.10 wheel checks cover the history reader, CLI and real HTTP server.
+Desktop/mobile browser checks include paging, copy, exports, literal HTML,
+privacy filtering and selected-source boundaries. The owner installation is
+0.4.0 with the dashboard restarted on port 8767; packaged runtime and served
+history JavaScript match source. See QA_REPORT.md for final check counts.
+
+Next: user feedback on the message viewer. Optional message search can add a
+rebuildable index later. The 32 MiB combined read budget / 4 MiB record limit
+can return only a prefix with warnings; no full-history guarantee is made.
+This feature does not resolve the previously recorded extraction benchmark
+blockers or complete the still-pending authenticated isolated provider tests.
+
 ## Dashboard number readability (0.3.9, 2026-12-04)
 
 The owner identified the top summary cards and project cards as hard to read.

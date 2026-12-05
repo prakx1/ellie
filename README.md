@@ -36,6 +36,7 @@ memory. Names, timestamps, and capture statuses are illustrative.
 | 💡 **Decisions with reasons** | Keep alternatives, the chosen approach, tradeoffs, and why. Record failed attempts, findings, and open questions too. |
 | 🔎 **Search and task briefings** | Find saved decisions, results, findings, and questions, or assemble relevant context for your next task. |
 | 🖥️ **A local dashboard** | Browse projects, search memory, inspect source conversations, and see pending or failed captures in your browser. |
+| 💬 **Your conversation messages** | Open a Codex or Claude conversation, read your messages in order, copy them, or export text/JSON directly from local session files. |
 | 📝 **Readable, editable storage** | Markdown is the source of truth. The search index is rebuildable, and memory lives outside your repository. |
 | 🔒 **Saving controls** | Pause saving, exclude a conversation, mark private text, or disable future transcript archives. |
 
@@ -120,6 +121,22 @@ ellie ui
 Open [127.0.0.1:8767](http://127.0.0.1:8767/) if your browser does not open
 automatically. **Keep that terminal running.** The dashboard runs separately
 from capture; saving does not require an open browser.
+
+To retrieve what you said, open **Conversations → Your messages**. History loads
+when opened, even if memory extraction is pending or failed. The viewer uses
+native Codex/Claude files first, then permitted Ellie archives, and shows gaps
+when history is unavailable. Private text and common credentials are filtered.
+
+From your project terminal:
+
+```sh
+ellie conversations
+ellie messages CONVERSATION_ID
+ellie messages CONVERSATION_ID --json
+```
+
+See [message history and export](docs/guide.md#your-messages-and-export) for
+branch selection, pagination, privacy controls, and availability limits.
 
 Need another install method or an existing-install upgrade?
 See the [installation guide](docs/guide.md#install).

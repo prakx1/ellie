@@ -1,5 +1,43 @@
 # Ellie verification
 
+## 0.4.0 conversation messages and export — 2026-12-05
+
+All **173 unittest checks** pass on Python **3.10.20** (133.6s) and
+**3.14.3** (114.2s), using only temporary profiles, stores and fictional
+sessions. The new coverage exercises native Codex/Claude messages while
+extraction is failed, source order, pagination, mixed Codex event/response
+formats, private text, credentials, tool/meta records, image placeholders,
+project/exclusion boundaries, incomplete records, read limits, exact parent
+prefixes, branch isolation, legacy replay deduplication, genuine repeated
+prompts, incremental archives, initial full archives and missing-parent fallback.
+
+Real subprocess CLI and HTTP checks verify plain-text/JSON export, full export
+beyond the first 50-message page, malformed ID rejection, selected-context
+boundaries, no transcript content in ordinary snapshots, and no mutation of
+native files or repositories. JavaScript syntax and Git whitespace checks pass.
+
+Real-browser checks with fictional conversations verify Codex and Claude views,
+50/5 pagination for a 55-message conversation, all-message text/JSON exports,
+successful clipboard copy, Escape dismissal, literal HTML rendering, privacy
+filtering, source-selection controls, and branch switching with exports pinned
+to the selected physical history. Legacy replayed branches show 55 messages,
+rather than 110. Desktop and actual 390px mobile layouts were visually inspected;
+the mobile history pane has no horizontal overflow.
+
+The final wheel has **33 runtime files** matching source, no runtime
+dependencies, and passes **25 focused history/CLI/UI checks** in a clean Python
+3.10 environment (10.4s), without importing checkout runtime code. SHA-256:
+`76836c5698695b344b7d95b1936831b23e0dee8346c03932387adbea3d52492c`.
+The owner installation is 0.4.0, all installed runtime files match source, and
+the restarted dashboard on port 8767 serves the tested history JavaScript.
+Operational verification reads static assets; personal transcripts and memory
+are not development fixtures or committed artifacts.
+
+Availability limits are explicit: a 32 MiB combined read budget, 4 MiB record
+limit, and missing/upstream-truncated source history can yield a partial prefix.
+These checks do not complete pending authenticated provider tests or resolve
+the previously recorded extraction benchmark blockers.
+
 ## 0.3.9 dashboard number readability — 2026-12-04
 
 Improved the owner-requested summary and project-card numbers: larger bold

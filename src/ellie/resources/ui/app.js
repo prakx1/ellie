@@ -296,6 +296,10 @@ function renderConversations() {
     if (!record.historical_versions) card.append(el("p", "legacy-note", "Older source: historical versions may be unavailable."));
     if (record.error) card.append(el("p", "error", record.error));
     card.append(button("Use only this conversation ↗", "conversation-use", () => useConversations([record.id])));
+    const historyButton = button("Your messages ↗", "conversation-use", () => openHistory(record));
+    historyButton.disabled = state.conversations !== null && !state.conversations.includes(record.id);
+    if (historyButton.disabled) historyButton.title = "Choose this conversation as context to view its messages.";
+    card.append(historyButton);
     list.append(card);
   });
   $("#conversation-list").replaceChildren(list);
@@ -356,4 +360,4 @@ document.addEventListener("keydown", event => {
   }
 });
 refresh();
-setInterval(() => {if (!document.hidden && !$("#detail").open && !$("#refresh").disabled) refresh();}, 15000);
+setInterval(() => {if (!document.hidden && !$("#detail").open && !$("#history").open && !$("#refresh").disabled) refresh();}, 15000);

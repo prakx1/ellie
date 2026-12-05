@@ -242,7 +242,8 @@ shows pending/failed captures. Page refresh does not imply that memory was saved
 
 The page refreshes every 15 seconds while visible. It reads your existing
 `ELLIE_HOME` and uses the same ranked search as `ellie recall`. It does not edit
-memories, scan agent session folders, or make model calls. Search may update
+memories or make model calls. Ordinary refresh does not scan native sessions;
+opening **Your messages** reads that conversation's local session files. Search may update
 the rebuildable SQLite cache. Keep recording memory through your agent or CLI.
 The server binds only to this machine; no hosting or extra packages are needed.
 Press Ctrl-C in the terminal to stop it.
@@ -252,6 +253,55 @@ ellie ui --no-open           # print the URL without opening a browser
 ellie ui --port 0            # choose a free port
 ellie ui --port 9000         # choose a specific port
 ```
+
+### Your messages and export
+
+Open **Conversations → Your messages** to read the messages you sent in a Codex
+or Claude Code chat. Messages appear in conversation order, 50 per page, with
+timestamps, individual copy buttons, **Copy page**, **Export text**, and
+**Export JSON**. Exports include all available messages, rather than only the
+visible page. Close and reopen the view to read newly persisted turns.
+
+The viewer reads native session files first, including Codex archived sessions.
+This works while extraction is queued or failed and does not invoke either
+model. If a native session or parent prefix is missing, Ellie uses its permitted
+registered archives. A source label and warnings identify archive fallback,
+missing ranges, malformed records, or read limits. No complete-history guarantee
+is implied: upstream truncation, disabled archives, or deleted files can leave gaps.
+
+From a terminal in the project:
+
+```sh
+ellie conversations                         # find a conversation ID
+ellie messages CONVERSATION_ID              # all available user messages as text
+ellie messages CONVERSATION_ID --json       # messages plus source/coverage metadata
+ellie messages CONVERSATION_ID --offset 50 --limit 50
+ellie messages CONVERSATION_ID --branch PHYSICAL_HISTORY_ID
+```
+
+The CLI prints to stdout without creating export files or changing memory.
+JSON includes message IDs, role, timestamps, text, source, selected branch,
+available branches, pagination, and warnings. The dashboard downloads exports
+through your browser.
+
+For multiple physical Codex histories sharing a conversation ID, the default is
+the most recently modified native history. Choose another in **History branch**
+or pass `--branch`. Only that history and its explicitly bounded parent prefixes
+are included; subsequent parent work and parallel branches stay excluded.
+
+Private blocks and common credential patterns are filtered from both native
+reads and archive output. Tool results, injected instructions, and subagent
+chats are omitted; images appear as attachment markers. Excluded conversations
+cannot be viewed, and dashboard history follows the active conversation filter.
+`ellie privacy --archives off` disables archive fallback. Explicit native viewing
+remains available and creates no archive. Pausing capture preserves access to
+already available history.
+
+Reads are bounded to 32 MiB across the chosen history and parent sources, with
+a 4 MiB per-record limit. If a limit is reached, the available prefix is shown
+with a warning; later messages are unavailable in that response. History is
+loaded separately from dashboard snapshots and is not automatically added to
+agent briefings or the memory search index.
 
 ### Screenshots
 
@@ -351,6 +401,7 @@ names the `load`/`get` calls the agent should make instead of inlining it.
 | `ellie` / `ellie status` | Project, memories, last selection, archives, uncaptured sessions |
 | `ellie ui [--port 8767] [--no-open]` | Local read-only HTML dashboard for projects, memory, search, and activity |
 | `ellie conversations [--json]` | Project-scoped conversation catalog, source item IDs and capture state |
+| `ellie messages ID [--json] [--branch ID] [--offset N --limit N]` | Read or export your local conversation messages with source and gap metadata |
 | `ellie timeline [ID] [--conversation ID]` | Nearby historical items within the chosen source context |
 | `ellie privacy [pause\|resume\|exclude\|include] [ID]` | Capture controls; `--archives filtered\|off` controls future owned archives |
 | `ellie start [codex\|claude]` | Launch with selected context; `--no-capture` disables automatic extraction |

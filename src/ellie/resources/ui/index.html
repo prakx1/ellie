@@ -9,6 +9,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/assets/style.css">
   <script src="/assets/app.js" defer></script>
+  <script src="/assets/history.js" defer></script>
 </head>
 <body>
   <aside class="sidebar" aria-label="Project navigation">
@@ -49,5 +50,16 @@
     </div>
   </main>
   <dialog id="detail" aria-labelledby="detail-title"><div class="detail-header"><span id="detail-label" class="eyebrow">MEMORY</span><button id="close-detail" aria-label="Close details">✕</button></div><h2 id="detail-title"></h2><div id="detail-content"></div><div class="detail-actions"><button id="copy-detail">Copy text</button><span id="copy-status" role="status"></span></div></dialog>
+  <dialog id="history" aria-labelledby="history-title">
+    <div class="detail-header"><span class="eyebrow">CONVERSATION HISTORY / YOUR MESSAGES</span><button id="close-history" aria-label="Close message history">✕</button></div>
+    <h2 id="history-title">Your messages</h2>
+    <p id="history-source" class="history-meta" role="status"></p>
+    <p id="history-notice" class="history-meta"></p>
+    <div id="history-warnings" class="history-warnings" role="status"></div>
+    <label id="history-branch-label" class="history-branch" hidden>History branch <select id="history-branch"></select></label>
+    <div id="history-exports" class="history-actions" hidden><button id="copy-history">Copy page</button><a id="export-history-text">Export text</a><a id="export-history-json">Export JSON</a><span id="history-copy-status" role="status"></span></div>
+    <ol id="history-messages" class="history-messages" aria-label="Your messages in conversation order"></ol>
+    <div class="history-pagination"><button id="history-previous" disabled>← Previous</button><span id="history-page" role="status"></span><button id="history-next" disabled>Next →</button></div>
+  </dialog>
 </body>
 </html>

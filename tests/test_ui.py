@@ -16,6 +16,35 @@ from tests.support import IsolatedTest
 
 
 class UITests(IsolatedTest):
+    def test_messages_are_loaded_on_demand_and_exported_through_local_http(self):
+        from tests.fake_agents import write_session
+        self.checkout = self.root / "checkout"
+        self.checkout.mkdir()
+        self.memory()
+        self.store.link(self.checkout, self.project)
+        session = write_session(self, count=55)
+        self.store.write_sessions(self.project, {session.id: {"agent": "codex", "capture": "failed"}})
+        self.server()
+        snapshot = self.get("/api/snapshot", project=self.project)
+        self.assertNotIn("User prompt 54", json.dumps(snapshot))
+        page = self.get("/api/messages", project=self.project, conversation=session.id)
+        self.assertEqual(len(page["messages"]), 50)
+        self.assertEqual(page["next_offset"], 50)
+        export = self.get("/api/messages/export", project=self.project, conversation=session.id, format="json")
+        self.assertEqual(len(export["messages"]), 55)
+        params = urlencode({"project": self.project, "conversation": session.id, "format": "text"})
+        with urlopen(self.url + "/api/messages/export?" + params) as response:
+            self.assertIn("text/plain", response.headers["Content-Type"])
+            self.assertIn("User prompt 54", response.read().decode())
+        with self.assertRaises(HTTPError) as caught:
+            self.get("/api/messages", project=self.project, conversation="../../secret")
+        self.assertEqual(caught.exception.code, 400)
+        caught.exception.close()
+        with self.assertRaises(HTTPError) as caught:
+            self.get("/api/messages", project=self.project, conversation=session.id, scope="selected")
+        self.assertEqual(caught.exception.code, 400)
+        caught.exception.close()
+
     def test_refresh_reuses_documents_and_detects_external_changes(self):
         self.memory()
         self.store.add_item(self.project, "work", "N", "Initial observation", {}, session="chat-a")
