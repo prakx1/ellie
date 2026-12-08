@@ -1345,6 +1345,8 @@ dd {
 
 /* Message history is loaded separately from the dashboard snapshot. */
 #history {width:min(920px,calc(100vw - 32px));}
+.stats-scope {font-size:12px;color:#52665c;line-height:1.6;margin:0 0 12px;overflow-wrap:anywhere;}
+.stats-empty {font-size:13px;color:#52665c;line-height:1.7;background:#edf3e7;border:1px solid #d4dfcd;border-radius:7px;padding:12px 16px;margin:0 0 18px;}
 #history h2 {overflow-wrap:anywhere;}
 .history-meta {color:#52665c;font-size:13px;line-height:1.6;overflow-wrap:anywhere;}
 .history-warnings {border-left:3px solid #b78335;padding-left:12px;color:#795116;font-size:13px;line-height:1.6;}

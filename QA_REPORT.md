@@ -1,5 +1,31 @@
 # Ellie verification
 
+## 0.4.1 empty-project counts and foreign hooks — 2026-12-08
+
+Reproduced the default empty-project selection through the live snapshot API
+and a fresh browser. Populated projects returned nonzero item/type counts and
+rendered them correctly. Header-only operational inspection identified Codex
+hook cwd/session-owner mismatches behind invalid registrations and failed jobs.
+Personal source messages were not used as test fixtures or committed artifacts.
+
+Regressions exercise foreign hooks performing no store writes, legitimate
+subdirectory hooks binding despite a partially written transcript tail, and
+default selection of a populated project while explicit empty choices remain
+empty. Fictional browser checks verify populated totals, failed empty-project
+notices, archived-item visibility, and zero-history scope without widening.
+The 390px mobile notice was visually inspected, with no page overflow.
+
+All 176 unittest checks pass on Python 3.14.3 (312.2s) and Python 3.10.20
+(335.1s), on a busy machine with unrelated CPU-heavy applications running.
+The clean Python 3.10 wheel passes 15 focused UI/hook checks (22.5s).
+JavaScript syntax and Git whitespace checks pass. All 33 wheel runtime files
+match source, with no runtime dependencies. Wheel SHA-256:
+`08ca8b8eec4a6a232b76a0af01786316933b45e8a1817feef3828b48ae976203`.
+
+Installed 0.4.1 runtime matches source; the restarted dashboard serves the new
+JavaScript and opens a project with saved items by default. Existing failed
+jobs and empty registrations remain intact for a separate recovery pass.
+
 ## 0.4.0 conversation messages and export — 2026-12-05
 
 All **173 unittest checks** pass on Python **3.10.20** (133.6s) and

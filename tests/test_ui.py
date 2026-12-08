@@ -16,6 +16,19 @@ from tests.support import IsolatedTest
 
 
 class UITests(IsolatedTest):
+    def test_default_project_has_saved_items_and_explicit_empty_project_stays_empty(self):
+        empty = "aaa.example/empty"
+        self.store.create_memory(empty, "work")
+        self.memory()
+        self.store.add_item(self.project, "work", "N", "Saved project observation", {})
+        self.server()
+        data = self.get("/api/snapshot")
+        self.assertEqual(data["project"]["id"], self.project)
+        self.assertEqual(sum(len(m["items"]) for m in data["project"]["memories"]), 1)
+        chosen = self.get("/api/snapshot", project=empty)
+        self.assertEqual(chosen["project"]["id"], empty)
+        self.assertEqual(sum(len(m["items"]) for m in chosen["project"]["memories"]), 0)
+
     def test_messages_are_loaded_on_demand_and_exported_through_local_http(self):
         from tests.fake_agents import write_session
         self.checkout = self.root / "checkout"

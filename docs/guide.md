@@ -240,6 +240,19 @@ command. Project switching resets the source filter.
 The dashboard distinguishes the last memory save from the last extraction and
 shows pending/failed captures. Page refresh does not imply that memory was saved.
 
+The top cards count **saved items in the selected project**, within the chosen
+conversation scope and Archived setting. They do not count registered projects
+or chat messages. A project can be registered before its first item is saved.
+Empty-project, archived-only and filtered-context notices explain zero counts.
+When opened without an explicit project, the dashboard prefers a recently
+updated project with active saved items. Starting it from a registered project
+or choosing a sidebar project keeps that project selected, even if empty.
+
+Codex hooks verify that the native conversation belongs to the hook's project
+before registering or capturing it. Visiting another repository with a tool
+does not create a memory there. For automatic capture in a different repository,
+start a new chat from that repository; existing transcript ownership is retained.
+
 The page refreshes every 15 seconds while visible. It reads your existing
 `ELLIE_HOME` and uses the same ranked search as `ellie recall`. It does not edit
 memories or make model calls. Ordinary refresh does not scan native sessions;

@@ -155,9 +155,14 @@ def _snapshot(store, selected, conversations):
             "description": shared.get("description", ""),
             "workstreams": sum(memory.name != "project" and memory.name not in archived for memory in memories),
             "items": sum(len(memory.items) for memory in memories),
+            "active_items": sum(len(memory.items) for memory in memories if memory.name not in archived),
+            "updated": max((memory.meta.get("updated", "") for memory in memories), default=""),
         })
     if selected is None:
-        selected = projects[0]["id"] if projects else None
+        populated = ([project for project in projects if project["active_items"]]
+                     or [project for project in projects if project["items"]])
+        selected = (max(populated, key=lambda project: (project["updated"], project["id"]))["id"]
+                    if populated else projects[0]["id"] if projects else None)
     if selected is not None and selected not in documents:
         raise FileNotFoundError("Project not found")
     detail = None

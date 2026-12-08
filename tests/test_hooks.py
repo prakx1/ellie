@@ -13,6 +13,28 @@ from tests.support import IsolatedTest
 
 
 class HookTests(IsolatedTest):
+    def test_visiting_another_repo_does_not_register_or_queue_its_foreign_conversation(self):
+        session = write_session(self)
+        elsewhere = self.root / "unrelated"
+        elsewhere.mkdir()
+        before = {p: p.read_bytes() for p in self.store.root.rglob("*") if p.is_file()}
+        for event in ("SessionStart", "UserPromptSubmit", "PostToolUse", "Stop"):
+            self.assertEqual(self.hook(session, event, cwd=str(elsewhere)), {})
+        after = {p: p.read_bytes() for p in self.store.root.rglob("*") if p.is_file()}
+        self.assertEqual(before, after)
+        self.assertNotIn("local/unrelated", self.store.list_projects())
+
+    def test_same_project_subdirectory_and_partial_tail_can_bind_without_scanning_transcript(self):
+        session = write_session(self)
+        subdir = self.checkout / "nested"
+        subdir.mkdir()
+        with session.path.open("a") as stream:
+            stream.write('{"unfinished":')
+        result = self.hook(session, "SessionStart", cwd=str(subdir))
+        self.assertIn("hookSpecificOutput", result)
+        self.assertIn(session.id, self.store.read_sessions(self.project))
+        self.assertEqual(self.store.list_projects(), [self.project])
+
     def setUp(self):
         super().setUp()
         self.checkout = self.root / "checkout"

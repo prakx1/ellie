@@ -114,7 +114,17 @@ function render() {
   $("#workspace").hidden = !active;
   if (!active) return;
   const all = items().filter(item => state.archived || !item.archived);
-  const cards = [["Memories kept", all.length, "Pieces of useful context", "◈"],
+  const selection = state.conversations === null ? "all conversations" : state.conversations.length ? "selected conversations" : "no past conversations selected";
+  $("#stats-scope").textContent = "Project totals · " + active.name + " · " + selection + (state.archived ? " · including archived workstreams" : " · active workstreams");
+  $("#stats-empty").hidden = all.length > 0;
+  const health = data.project.capture_health || {};
+  $("#stats-empty").textContent = state.conversations !== null
+    ? "No saved items in this conversation selection. The counts follow your selected context."
+    : active.items && !state.archived
+      ? "This project's saved items are in archived workstreams. Enable Archived to include them."
+      : "No items have been saved for this project yet. A registered project can exist before its first memory save."
+        + (health.failed ? " Capture has failed jobs; check the capture status below." : health.pending ? " Capture is queued or running; counts update after items are saved." : "");
+  const cards = [["Saved items", all.length, "Pieces of useful context", "◈"],
     ["Decisions made", all.filter(item => item.type === "D" && item.fields.status === "active").length, "The reasoning behind the work", "◇"],
     ["Lessons from attempts", all.filter(item => item.type === "R").length, "What worked. What didn’t.", "↗"],
     ["Open questions", all.filter(item => item.type === "Q" && item.fields.status === "open").length, "Things still to figure out", "?"]];

@@ -251,6 +251,18 @@ def handle(store, agent: str, event: str, payload: dict, *, start_worker=True) -
     if "mcp__ellie" in tool or tool in {"todowrite", "askuserquestion", "listmcpresourcestool"}:
         return {}
     path = transcript_path(agent, payload.get("transcript_path"))
+    if agent == "codex" and path is not None and path.exists():
+        # Tool hooks can report a repository visited by a shell command instead
+        # of the conversation's repository. Validate before creating a binding.
+        try:
+            meta = adapter(agent).metadata(path)
+            logical = meta.get("id") or meta.get("session_id")
+            if (session not in {logical, path.stem[-36:]}
+                    or "subagent" in str(meta.get("source", "")).lower()
+                    or store.resolve_project(meta["cwd"])[0] != project):
+                return {}
+        except (OSError, ValueError, TypeError):
+            return {}
     record = _bind(store, project, session, agent, payload)
     if event == "UserPromptSubmit":
         title = " ".join(redact(str(payload.get("prompt", ""))).split())[:140]

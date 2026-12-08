@@ -18,6 +18,28 @@ def paths():
     return sorted((root() / "sessions").glob("**/rollout-*.jsonl"))
 
 
+def metadata(path: Path) -> dict:
+    """Read only the bounded header, so hooks never scan a growing transcript."""
+    with path.open("rb") as stream:
+        remaining = 65536
+        while remaining > 0:
+            line = stream.readline(remaining + 1)
+            remaining -= len(line)
+            if not line or remaining < 0:
+                raise ValueError("missing or oversized Codex session metadata")
+            if line.strip():
+                break
+        else:
+            raise ValueError("missing Codex session metadata")
+    row = json.loads(line)
+    meta = row.get("payload") if isinstance(row, dict) else None
+    if (not isinstance(meta, dict) or row.get("type") != "session_meta"
+            or not isinstance(meta.get("cwd"), str) or not meta["cwd"]):
+        raise ValueError("missing Codex session metadata")
+    session_id(meta.get("id") or meta.get("session_id", ""))
+    return meta
+
+
 def snapshot() -> dict:
     result = {}
     for path in paths():

@@ -17,6 +17,37 @@ under .git; they are not pushed. The repair was published with an explicit
 force-with-lease check against the original remote tip. Runtime code and
 private memory are unchanged by this attribution correction.
 
+## Empty-project count diagnosis (0.4.1, 2026-12-08)
+
+The owner reported zero summary cards on the initial view and some projects.
+Read-only live checks found that populated projects return and render real
+counts; the default alphabetical project was empty. Many empty registrations
+came from Codex hooks whose cwd referred to a visited repository while their
+native conversation belonged elsewhere. The worker correctly rejected those
+foreign transcripts, but only after the hook had created bindings and jobs.
+
+Codex hooks now verify a bounded native header before any binding/queue writes,
+ignoring mismatched projects/IDs and subagents. Legitimate subdirectories and
+same-project clones remain valid; partially written message tails are not read.
+The dashboard defaults to a recently updated project with active saved items
+when no project is explicitly selected, while preserving explicit empty-project
+choices. Cards now say Saved items and show their project/conversation/archive
+scope. Notices explain empty, archived-only and filtered-context zeros.
+
+Unit regressions and fictional browser checks cover initial selection,
+populated totals, explicit empty projects with capture failures, archived-only
+items, no-history selection, and readable notices at 390px. Source and clean
+wheel checks pass; see QA_REPORT.md for full results. Installed 0.4.1 and
+restarted the owner's dashboard on port 8767; source assets match and the
+unqualified snapshot selects a populated project.
+
+Open operational issue: the audit found existing failed capture jobs, mainly
+foreign-project mismatches, plus queued/running/paused work. Existing jobs,
+empty registrations and private memory were retained. No extraction retry or
+cross-project migration was run. A capture recovery pass must distinguish
+invalid foreign jobs from genuine work and preserve source/privacy boundaries;
+do not describe capture health as fully recovered by this UI/hook fix.
+
 ## Conversation message viewer and export (0.4.0, 2026-12-05)
 
 Implemented native-session-first user-message retrieval for Codex and Claude,

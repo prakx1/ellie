@@ -1,5 +1,26 @@
 # Decisions
 
+## Empty project counts and foreign hook cwd (0.4.1, 2026-12-08)
+
+- A Codex tool hook can carry a visited repository's cwd while referencing a
+  conversation created elsewhere. Validate the bounded native session header
+  before binding or queuing: the logical/physical source ID must match, and
+  both cwd values must resolve to the same project. Ignore mismatches without
+  store writes. Do not reassign or extract a foreign conversation into the
+  visited repository. Same-remote clones and subfolders remain valid.
+- Header verification reads at most 64 KiB, rather than scanning the session
+  body. Growing or partially written message records do not delay binding.
+- When no project was explicitly selected, choose a recently updated project
+  with active saved items, then one with archived items, then an empty project.
+  An explicit project choice always wins, including an empty project.
+- Keep the cards scoped to that project and its selected conversation/archive
+  visibility. Label them as project totals and saved items; explain zeros due
+  to empty projects, archived-only items, or selected conversation context.
+  Do not manufacture counts or widen context to fill the cards.
+- Existing mismatched jobs and empty registrations are retained for inspection;
+  the fix prevents new invalid bindings and does not migrate private history,
+  retry models, delete user memory, or silently clear failed work.
+
 ## On-demand conversation messages (0.4.0, 2026-12-05)
 
 - Read native Codex and Claude files locally for an explicitly requested
