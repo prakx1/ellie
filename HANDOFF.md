@@ -17,6 +17,40 @@ under .git; they are not pushed. The repair was published with an explicit
 force-with-lease check against the original remote tip. Runtime code and
 private memory are unchanged by this attribution correction.
 
+## Operational capture-queue recovery (2026-12-14)
+
+Completed the owner-authorized recovery pass using the installed 0.4.2 runtime.
+Classified queued jobs against native session identity, current project identity,
+privacy controls and physical source checkpoints. Invalid project associations
+and unavailable-source jobs were backed up and quarantined under the owner's
+private `.local/recovery/` directory. No project history was reassigned, copied
+into development fixtures, or committed. Missing sources were checked by exact
+session identity across native session/archive locations and Ellie archives.
+
+Quarantine used worker/job/pending locks, content-hash checks and revalidation
+before moving each job. Original job bytes and registry backups were preserved;
+registry updates changed capture disposition only, preserving item snapshots,
+context and checkpoints. Invalid associations are marked skipped. Existing
+unavailable-source conversation records remain explicitly failed, with recovery
+metadata pointing to the preserved job. The excluded job was byte-identical
+before and after; successful or newly changed work was not overwritten.
+
+The inactive valid job completed through the existing headless Codex path after
+backing up its destination project. Its native file hash was unchanged and its
+physical checkpoint exactly matched the latest source version. The already
+active conversation continued normally and passed both inventory and later
+verification watermarks; new messages continue to queue normal work. No failed
+jobs remained in the active queue at final verification. Quarantined sources
+that are genuinely missing require restoration before they can be recovered.
+
+The private operator helper passed eight fictional checks on Python 3.10 and
+3.14 covering backups, hash changes, privacy, live locks, reclassification,
+unavailable sources, later successes and absent legacy capture-state fields.
+Product runtime code is unchanged; the 188-test 0.4.2 suite remains the current
+baseline. This operational CLI success does not close isolated authenticated
+Codex/Claude verification. Next: that integration pass, then benchmark readiness,
+usage accounting and oversized-text handling. Source restoration is separate.
+
 ## Capture reference isolation (0.4.2, 2026-12-14)
 
 The owner explicitly limited this change to capture isolation. Reproduced the

@@ -1,5 +1,36 @@
 # Ellie verification
 
+## Operational queue recovery — 2026-12-14
+
+Ran an owner-authorized recovery pass against private application state, with
+development checks kept in temporary profiles and fictional stores. Audited
+native identity, project ownership, source availability, privacy policy and
+physical checkpoint progress before taking action. Exact-identity recursive
+native and owned-archive searches did not recover the unavailable transcripts.
+
+The private quarantine helper passed eight unittest checks on Python 3.14 and
+3.10. Coverage includes byte-exact job/registry backups, unchanged-job hashes,
+excluded conversations, worker locks, source revalidation, missing sources,
+preserving a newer successful record, and legacy records without a capture
+state. Each live quarantine was revalidated and its backup/quarantine SHA-256
+matched the original. Registry comparisons verified preserved item IDs,
+historical snapshots, context and source checkpoints. Missing sources remain
+explicitly unavailable; quarantining a job did not count as a completed capture.
+
+Retried the valid inactive job using the installed CLI-based capture path and
+the user's existing login, with API-key variables and CLI shim paths removed.
+Backed up its target project first. Capture completed, its queued job finished
+normally, and its source file hash was unchanged. Its source checkpoint matched
+the exact latest native version. The active conversation advanced past fresh
+verification watermarks, with later activity left to normal incremental capture.
+The excluded job remained byte-identical and no failed active jobs remained at
+final verification.
+
+All operational manifests, transcripts, backups, IDs and private project names
+remain outside Git. No runtime code changed, so the unchanged 188-test 0.4.2
+baseline was not rerun. This was operational recovery, not the pending isolated
+authenticated provider/picker end-to-end suite.
+
 ## 0.4.2 capture isolation — 2026-12-14
 
 Reproduced automatic capture resolving an unselected question in a bound
