@@ -101,6 +101,9 @@ if mode=='timeout': time.sleep(10)
 if mode=='error':
     print('Canned CLI failure',file=sys.stderr); raise SystemExit(9)
 payload=json.loads(pathlib.Path(os.environ['FAKE_PAYLOAD']).read_text())
+if os.environ.get('FAKE_RESPONSE_SEQUENCE'):
+    responses=json.loads(pathlib.Path(os.environ['FAKE_RESPONSE_SEQUENCE']).read_text())
+    payload=responses[min(count-1,len(responses)-1)]
 if os.environ.get('FAKE_STARTED'):
     pathlib.Path(os.environ['FAKE_STARTED']).write_text('started')
     deadline=time.monotonic()+15

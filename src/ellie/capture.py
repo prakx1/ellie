@@ -15,7 +15,8 @@ import time
 import uuid
 
 from .agents import Discovery, Session, adapter, timestamp
-from .extract import checkpoint_budget, extract, target_memory
+from .capture_scope import capture_context, capture_item_ids
+from .extract import checkpoint_budget, extract, target_memory, validate_capture
 from .model import normalized_title
 from .paths import project_id
 from .redact import redact
@@ -152,7 +153,19 @@ def _live_handoff(memory, job: dict, session: Session) -> bool:
     return False
 
 
-def merge(store, project: str, session: Session, job: dict, value: dict) -> tuple[list[str], str]:
+def merge(store, project: str, session: Session, job: dict, value: dict, *, authorization: dict | None = None) -> tuple[list[str], str]:
+    # Validate the entire batch before creating a memory or writing any items.
+    # Recheck current bindings here even when a caller bypasses extraction.
+    loaded = job.get("memories", [])
+    validate_capture(value, store, project, loaded, config={**job, "current_session": session.id})
+    dedupe_ids = capture_item_ids(store, project, {**job, "current_session": session.id})
+    if authorization is not None:
+        validate_capture(value, store, project, loaded, config={**authorization, "current_session": session.id})
+        original_ids = capture_item_ids(store, project, {**authorization, "current_session": session.id})
+        if dedupe_ids is None:
+            dedupe_ids = original_ids
+        elif original_ids is not None:
+            dedupe_ids.intersection_update(original_ids)
     ids = list(job.get("live_items", []))
     target, new = target_memory(value, job.get("memories", []))
     bound = job.get("bound_memories")
@@ -199,8 +212,10 @@ def merge(store, project: str, session: Session, job: dict, value: dict) -> tupl
             if record.get("refs"):
                 fields["refs"] = " · ".join(map(_line, record["refs"]))
             id = store.add_item(project, destination, type, title, fields, body=body, supersedes=supersedes,
-                                agent=actor, source=source, session=session.id, dedupe=True)
+                                agent=actor, source=source, session=session.id, dedupe=True, dedupe_ids=dedupe_ids)
             ids.append(id)
+            if dedupe_ids is not None:
+                dedupe_ids.add(id)
     for resolution in value["resolved_questions"]:
         id, answer = resolution["id"], _line(resolution["answer"])
         item = store.get_item(project, id)[1]
@@ -313,9 +328,9 @@ def process_job(store, run_id: str) -> dict:
                     store.finish_pending(run_id, generation)
                     return {"capture": _source_checkpoint(session, registry[session.id])["capture"], "session_id": session.id}
                 version = session.version
-                config = {**DEFAULTS, **store.read_local("config"),
+                config = capture_context(store, project, {**DEFAULTS, **store.read_local("config"),
                           "context_conversations": job.get("context_conversations"),
-                          "bound_memories": job.get("bound_memories"), "current_session": session.id}
+                          "bound_memories": job.get("bound_memories"), "current_session": session.id})
                 transcript, offset = None, None
                 if job.get("incremental"):
                     offset = _checkpoint_offset(session, registry.get(session.id, {}))
@@ -352,7 +367,7 @@ def process_job(store, run_id: str) -> dict:
                     reason = blocked(store, project, session.id)
                     if reason:
                         raise ValueError(reason)
-                    ids, target = merge(store, project, session, job, value)
+                    ids, target = merge(store, project, session, job, value, authorization=config)
                     status = "done"
                 def record(data):
                     from .conversations import now

@@ -1,5 +1,40 @@
 # Ellie verification
 
+## 0.4.2 capture isolation — 2026-12-14
+
+Reproduced automatic capture resolving an unselected question in a bound
+memory, using both fake Codex and Claude processes. Before the fix, capture
+reported success and also wrote a preceding note from the invalid batch.
+An additional regression reproduced duplicate-title reuse attaching an
+unselected item's historical body to the current conversation.
+
+The shared capture policy now checks source membership and writable owning
+memories for decision supersedes and question resolutions. Full-batch preflight
+and merge-time checks reject invalid references before memory-content writes.
+Queued/live permissions are intersected for model context; binding narrowing
+during a model call aborts without a stale-context retry. Scoped Store duplicate
+filtering prevents title matches from importing unselected history.
+
+All **188 unittest checks** pass on Python **3.14.3** (133.4s) and **3.10.20**
+(156.4s). The 12 new regressions cover unselected questions and shared decisions,
+read-only source workstreams, valid selected/current references, direct merge,
+stale queued context, corrected-output retries, original-scope widening,
+real-subprocess binding changes, merge-time narrowing, duplicate-title leakage,
+and within-batch/resumed deduplication. Rejected batches preserve Markdown
+bytes, remain retryable, and do not advance capture as successful.
+
+A clean Python 3.10 wheel passes **49 capture/store checks** (42.9s), with
+checkout runtime imports excluded. All **34 runtime files** match source;
+there are no runtime dependencies. Wheel SHA-256:
+`55ab4dae344d660330a69c537f87f3e16ac8312bc8801f517232f9c19165cc4e`.
+Git whitespace checks pass. All development profiles, sessions and model
+responses are temporary and fictional; no authenticated provider test was run.
+
+Installed 0.4.2 matches all source runtime files. The previously observed
+pre-upgrade worker had finished by deployment, so no worker was stopped and
+no pending job was replayed or migrated. Queue recovery, live provider testing,
+and the other benchmark blockers remain outside this owner-requested fix.
+
 ## 0.4.1 empty-project counts and foreign hooks — 2026-12-08
 
 Reproduced the default empty-project selection through the live snapshot API

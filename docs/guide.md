@@ -443,6 +443,18 @@ The launcher returns the agent's exit code.
 
 ## How capture works
 
+Automatic capture respects both the queued conversation selection and the
+current session binding. Superseding a decision or resolving a question requires
+the referenced item to belong to allowed conversation context and a writable
+workstream (or shared project memory). To change an item from a selected chat's
+different workstream, bind that workstream for writing too.
+
+Capture validates the full proposed update before writing memory content and
+checks authorization again at merge. It does not reuse an unselected item's ID
+just because its title matches. If you narrow the selection while extraction is
+running, that run stops and retains its job for retry with the current selection.
+Ordinary invalid output still gets one correction attempt within the same scope.
+
 With hooks installed and capture set to `auto`, you can start plain `codex` or
 `claude`. SessionStart binds a separate workstream to each conversation and
 provides a compact memory index. Choose historical conversations through chat

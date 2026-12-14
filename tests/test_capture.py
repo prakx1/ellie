@@ -18,6 +18,229 @@ from tests.support import IsolatedTest
 
 
 class CaptureTests(IsolatedTest):
+    def test_capture_cannot_resolve_an_unselected_question_in_a_bound_memory(self):
+        for agent in ("codex", "claude"):
+            with self.subTest(agent=agent):
+                session = write_session(self, agent)
+                question = self.store.add_item(self.project, "work", "Q", "Unselected historical question", {"status": "open"}, session="past-chat")
+                self.payload = empty_extraction()
+                self.payload["notes"] = [{"text": "A valid new note before the forbidden reference", "memory": None}]
+                self.payload["resolved_questions"] = [{"id": question, "answer": "Unauthorized answer"}]
+                self.save_payload()
+                run = self.job(session)
+                self.store.update_pending(run, lambda job: job.update({"bound_memories": ["work"], "context_conversations": []}))
+                before = {self.store.memory_path(self.project, memory.name): memory.to_bytes() for memory in self.store.iter_memories(self.project)}
+                count = len(self.calls())
+                result = process_job(self.store, run)
+                self.assertEqual(result["capture"], "failed", result)
+                self.assertIn("selected", result["error"])
+                self.assertEqual(len(self.calls()) - count, 2)
+                self.assertTrue(self.store.read_pending(run))
+                self.assertEqual(self.store.get_item(self.project, question)[1].fields["status"], "open")
+                self.assertTrue(all(path.read_bytes() == content for path, content in before.items()))
+                self.assertTrue(all("Unselected historical question" not in call["prompt"] for call in self.calls()[count:]))
+
+    def test_capture_cannot_supersede_an_unselected_shared_decision(self):
+        session = write_session(self)
+        old = self.store.add_item(self.project, "project", "D", "Unselected shared choice", {"status": "active", "chosen": "Old", "why": "Keep"}, session="other-chat")
+        self.full_payload()
+        self.payload["decisions"][0]["supersedes"] = [old]
+        self.save_payload()
+        run = self.job(session)
+        self.store.update_pending(run, lambda job: job.update({"bound_memories": ["work"], "context_conversations": []}))
+        before = {self.store.memory_path(self.project, m.name): m.to_bytes() for m in self.store.iter_memories(self.project)}
+        result = process_job(self.store, run)
+        self.assertEqual(result["capture"], "failed", result)
+        self.assertIn("selected", result["error"])
+        self.assertTrue(all(path.read_bytes() == content for path, content in before.items()))
+
+    def test_selected_and_current_conversation_references_can_be_updated(self):
+        for historical in (True, False):
+            with self.subTest(historical=historical):
+                session = write_session(self)
+                source = "chosen-chat" if historical else session.id
+                old = self.store.add_item(self.project, "work", "D", "Original " + session.id, {"status": "active", "chosen": "Old", "why": "Earlier"}, session=source)
+                question = self.store.add_item(self.project, "work", "Q", "Question " + session.id, {"status": "open"}, session=source)
+                self.payload = empty_extraction()
+                self.payload["decisions"] = [{"title": "Replacement " + session.id, "options": ["Old", "New"], "chosen": "New", "tradeoff": "Change", "why": "Current evidence", "supersedes": [old], "refs": [], "memory": None}]
+                self.payload["resolved_questions"] = [{"id": question, "answer": "Verified"}]
+                self.save_payload()
+                run = self.job(session)
+                self.store.update_pending(run, lambda job: job.update({"bound_memories": ["work"], "context_conversations": [source] if historical else []}))
+                result = process_job(self.store, run)
+                self.assertEqual(result["capture"], "done", result)
+                self.assertTrue(self.store.get_item(self.project, old)[1].fields["status"].startswith("superseded by D"))
+                self.assertEqual(self.store.get_item(self.project, question)[1].fields["answer"], "Verified")
+
+    def test_selected_references_in_readonly_workstreams_cannot_be_mutated(self):
+        self.store.create_memory(self.project, "other-work")
+        for kind in ("D", "Q"):
+            with self.subTest(kind=kind):
+                session = write_session(self)
+                fields = {"status": "active", "chosen": "Original", "why": "Earlier evidence"} if kind == "D" else {"status": "open"}
+                old = self.store.add_item(self.project, "other-work", kind, "Read-only " + kind, fields, session="chosen-chat")
+                self.payload = empty_extraction()
+                self.payload["notes"] = [{"text": "Otherwise valid", "memory": None}]
+                if kind == "D":
+                    self.payload["decisions"] = [{"title": "Replacement choice", "options": [], "chosen": "New", "tradeoff": "Change", "why": "New evidence", "supersedes": [old], "refs": [], "memory": None}]
+                else:
+                    self.payload["resolved_questions"] = [{"id": old, "answer": "Unauthorized"}]
+                self.save_payload()
+                run = self.job(session)
+                self.store.update_pending(run, lambda job: job.update({"bound_memories": ["work"], "context_conversations": ["chosen-chat"]}))
+                before = {self.store.memory_path(self.project, m.name): m.to_bytes() for m in self.store.iter_memories(self.project)}
+                result = process_job(self.store, run)
+                self.assertEqual(result["capture"], "failed", result)
+                self.assertIn("bound workstreams", result["error"])
+                self.assertTrue(all(path.read_bytes() == content for path, content in before.items()))
+
+    def test_direct_merge_preflights_all_references_before_creating_a_memory(self):
+        from ellie.capture import merge
+        session = write_session(self)
+        old = self.store.add_item(self.project, "work", "Q", "Other chat question", {"status": "open"}, session="other-chat")
+        self.payload = empty_extraction()
+        self.payload["target_memory"] = {"existing": None, "new_name": "fresh", "new_description": "New work"}
+        self.payload["notes"] = [{"text": "Valid note", "memory": None}]
+        self.payload["resolved_questions"] = [{"id": old, "answer": "Forbidden"}]
+        before = {p: p.read_bytes() for p in self.store.root.rglob("*") if p.is_file()}
+        with self.assertRaisesRegex(ValueError, "selected"):
+            merge(self.store, self.project, session, {"memories": [], "bound_memories": ["fresh"], "context_conversations": []}, self.payload)
+        self.assertEqual(before, {p: p.read_bytes() for p in self.store.root.rglob("*") if p.is_file()})
+
+    def test_stale_job_selection_is_narrowed_before_building_model_context(self):
+        session = write_session(self)
+        self.store.add_item(self.project, "work", "Q", "Excluded old context must not be sent", {"status": "open"}, session="old-chat")
+        self.store.update_sessions(self.project, lambda records: records.update({session.id: {
+            "bound_memories": ["work"], "context_conversations": []}}))
+        self.save_payload()
+        run = self.job(session)
+        self.store.update_pending(run, lambda job: job.update({"bound_memories": ["work"], "context_conversations": ["old-chat"]}))
+        result = process_job(self.store, run)
+        self.assertEqual(result["capture"], "done", result)
+        self.assertNotIn("Excluded old context must not be sent", self.calls()[0]["prompt"])
+
+    def test_scope_error_retry_accepts_corrected_output_without_partial_writes(self):
+        session = write_session(self)
+        old = self.store.add_item(self.project, "work", "Q", "Unselected private history", {"status": "open"}, session="other-chat")
+        bad = empty_extraction()
+        bad["notes"] = [{"text": "Forbidden batch note", "memory": None}]
+        bad["resolved_questions"] = [{"id": old, "answer": "Unauthorized"}]
+        corrected = empty_extraction()
+        corrected["notes"] = [{"text": "Corrected allowed note", "memory": None}]
+        sequence = self.root / "responses.json"
+        sequence.write_text(json.dumps([bad, corrected]))
+        self.save_payload()
+        run = self.job(session)
+        self.store.update_pending(run, lambda job: job.update({"bound_memories": ["work"], "context_conversations": []}))
+        with patch.dict(os.environ, {"FAKE_RESPONSE_SEQUENCE": str(sequence)}):
+            result = process_job(self.store, run)
+        self.assertEqual(result["capture"], "done", result)
+        self.assertEqual(len(self.calls()), 2)
+        work = self.store.read_memory(self.project, "work").render()
+        self.assertIn("Corrected allowed note", work)
+        self.assertNotIn("Forbidden batch note", work)
+        self.assertEqual(self.store.get_item(self.project, old)[1].fields["status"], "open")
+        self.assertTrue(all("Unselected private history" not in call["prompt"] for call in self.calls()))
+
+    def test_merge_does_not_widen_the_model_authorization_when_the_job_changes(self):
+        from ellie.capture import merge
+        session = write_session(self)
+        old = self.store.add_item(self.project, "work", "Q", "Newly selected question", {"status": "open"}, session="other-chat")
+        self.payload["resolved_questions"] = [{"id": old, "answer": "Was not authorized for this extraction"}]
+        original = {"bound_memories": ["work"], "context_conversations": []}
+        job = {"memories": ["work"], "bound_memories": ["work"], "context_conversations": ["other-chat"]}
+        before = {p: p.read_bytes() for p in self.store.root.rglob("*") if p.is_file()}
+        with self.assertRaisesRegex(ValueError, "selected"):
+            merge(self.store, self.project, session, job, self.payload, authorization=original)
+        self.assertEqual(before, {p: p.read_bytes() for p in self.store.root.rglob("*") if p.is_file()})
+
+    def test_binding_narrowed_while_model_runs_aborts_without_retrying_stale_context(self):
+        self.store.create_memory(self.project, "other-work")
+        for agent, restriction in (("codex", "context_conversations"), ("claude", "bound_memories")):
+            with self.subTest(agent=agent, restriction=restriction):
+                session = write_session(self, agent)
+                old = self.store.add_item(self.project, "work", "Q", "Selected question " + session.id, {"status": "open"}, session="chosen-chat")
+                self.store.update_sessions(self.project, lambda records: records.update({session.id: {
+                    "bound_memories": ["work"], "context_conversations": ["chosen-chat"]}}))
+                self.payload = empty_extraction()
+                self.payload["resolved_questions"] = [{"id": old, "answer": "Must not apply after narrowing"}]
+                self.save_payload()
+                run = self.job(session)
+                self.store.update_pending(run, lambda job: job.update({"bound_memories": ["work"], "context_conversations": ["chosen-chat"]}))
+                started, release = self.root / (agent + "-started"), self.root / (agent + "-release")
+                environment = {**os.environ, "FAKE_STARTED": str(started), "FAKE_RELEASE": str(release)}
+                command = "import json,sys; from ellie.store import FileStore; from ellie.capture import process_job; print(json.dumps(process_job(FileStore(),sys.argv[1])))"
+                count = len(self.calls())
+                before = {self.store.memory_path(self.project, m.name): m.to_bytes() for m in self.store.iter_memories(self.project)}
+                worker = subprocess.Popen([sys.executable, "-c", command, run], cwd=self.root, env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                try:
+                    deadline = time.monotonic() + 10
+                    while not started.exists() and time.monotonic() < deadline:
+                        time.sleep(0.02)
+                    self.assertTrue(started.exists(), "Fake model never reached its response gate")
+                    self.store.update_sessions(self.project, lambda records: records[session.id].update({restriction: []}))
+                finally:
+                    release.touch()
+                    out, err = worker.communicate(timeout=20)
+                self.assertEqual(worker.returncode, 0, err)
+                result = json.loads(out)
+                self.assertEqual(result["capture"], "failed", result)
+                self.assertIn("binding changed", result["error"])
+                self.assertEqual(len(self.calls()) - count, 1)
+                self.assertTrue(self.store.read_pending(run))
+                self.assertTrue(all(path.read_bytes() == content for path, content in before.items()))
+
+    def test_merge_rechecks_live_binding_after_output_was_validated(self):
+        from ellie.capture import merge
+        from ellie.extract import validate_capture
+        session = write_session(self)
+        old = self.store.add_item(self.project, "work", "Q", "Originally allowed question", {"status": "open"}, session="chosen-chat")
+        job = {"memories": ["work"], "bound_memories": ["work"], "context_conversations": ["chosen-chat"]}
+        self.store.update_sessions(self.project, lambda records: records.update({session.id: dict(job)}))
+        self.payload["resolved_questions"] = [{"id": old, "answer": "No longer allowed"}]
+        authorization = {**job, "current_session": session.id}
+        validate_capture(self.payload, self.store, self.project, ["work"], config=authorization)
+        self.store.update_sessions(self.project, lambda records: records[session.id].update({"context_conversations": []}))
+        before = {p: p.read_bytes() for p in self.store.root.rglob("*") if p.is_file()}
+        with self.assertRaisesRegex(ValueError, "selected"):
+            merge(self.store, self.project, session, job, self.payload, authorization=authorization)
+        self.assertEqual(before, {p: p.read_bytes() for p in self.store.root.rglob("*") if p.is_file()})
+
+    def test_duplicate_title_cannot_adopt_an_unselected_item_into_current_context(self):
+        session = write_session(self)
+        old = self.store.add_item(self.project, "work", "Q", "Common question title", {"status": "open"},
+                                  session="other-chat", body="Unselected historical details")
+        original = self.store.get_item(self.project, old)[1].raw
+        self.payload["questions"] = [{"text": "Common question title", "memory": None}]
+        self.save_payload()
+        run = self.job(session)
+        self.store.update_pending(run, lambda job: job.update({"bound_memories": ["work"], "context_conversations": []}))
+        result = process_job(self.store, run)
+        self.assertEqual(result["capture"], "done", result)
+        self.assertNotIn(old, result["items"])
+        self.assertEqual(self.store.get_item(self.project, old)[1].raw, original)
+        service = MemoryService(self.store)
+        self.addCleanup(service.close)
+        context = service.get(self.project, result["items"], conversations=[session.id])
+        self.assertNotIn("Unselected historical details", json.dumps(context))
+
+    def test_scoped_duplicate_items_remain_idempotent_within_a_batch_and_on_resume(self):
+        session = write_session(self)
+        old = self.store.add_item(self.project, "work", "Q", "Repeated question", {"status": "open"}, session="other-chat")
+        self.payload["questions"] = [{"text": "Repeated question", "memory": None}] * 2
+        self.save_payload()
+        for resumed in (False, True):
+            if resumed:
+                with session.path.open("a") as stream:
+                    stream.write(json.dumps({"type": "event_msg", "payload": {"type": "user_message", "message": "Resume work"}}) + "\n")
+            run = self.job(session)
+            self.store.update_pending(run, lambda job: job.update({"bound_memories": ["work"], "context_conversations": []}))
+            result = process_job(self.store, run)
+            self.assertEqual(result["capture"], "done", result)
+            self.assertEqual(len(result["items"]), 1)
+            self.assertNotIn(old, result["items"])
+            self.assertEqual(len(self.store.read_memory(self.project, "work").items), 2)
+
     def test_checkpoint_reserves_space_for_context_instructions_and_schema_retry(self):
         session = write_session(self)
         self.store.update_memory(self.project, "work", lambda memory: memory.set_section("Current state", "context 🐘 " * 8000))

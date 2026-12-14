@@ -567,7 +567,7 @@ class FileStore:
             return f"{type}{counters[type]}"
         return self.update_local("state", reserve)
 
-    def add_item(self, project: str, memory: str, type: str, title: str, fields: dict[str, str], *, agent: str = "you", source: str = "live", session: str | None = None, body: str = "", supersedes: list[str] | None = None, dedupe: bool = False, retry_seconds: int = 600) -> str:
+    def add_item(self, project: str, memory: str, type: str, title: str, fields: dict[str, str], *, agent: str = "you", source: str = "live", session: str | None = None, body: str = "", supersedes: list[str] | None = None, dedupe: bool = False, retry_seconds: int = 600, dedupe_ids: set[str] | None = None) -> str:
         if type not in "DRFQN" or len(type) != 1:
             raise ValueError("invalid item type")
         if type == "F" and fields.get("scope") == "project":
@@ -580,6 +580,8 @@ class FileStore:
             target = self.read_memory(project, memory)
             duplicate = None
             for item in target.items:
+                if dedupe_ids is not None and item.id not in dedupe_ids:
+                    continue
                 if item.type != type or normalized_title(item.title) != normalized_title(title):
                     continue
                 if dedupe or self._recent_item(target, item.id, retry_seconds):

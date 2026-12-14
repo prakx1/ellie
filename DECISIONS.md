@@ -1,5 +1,29 @@
 # Decisions
 
+## Capture reference isolation (0.4.2, 2026-12-14)
+
+- Treat supersedes and resolved_questions as writes to their referenced items,
+  requiring both selected-source membership and a writable owning workstream
+  (or shared project memory). Selected history in an unbound workstream is
+  read-only to automatic capture; bind it for writing before changing its items.
+  The current conversation's items remain available under a strict selection.
+- Intersect queued permissions with the latest session binding when building
+  context. Never widen either. Mark writable memories in the extraction prompt.
+  If permissions narrow during a model call, retain the job and abort that run
+  without retrying the stale prompt.
+- Validate the whole output before creating a target memory or writing content,
+  then repeat authorization at merge using the extraction snapshot, refreshed
+  job, and current binding. Direct merge callers receive the same checks.
+  Authorization failures use the existing correction retry when the binding
+  itself has not changed; rejected batches leave Markdown content unchanged.
+- Scope deduplication to authorized IDs, including the existing recent-write
+  retry path. Matching an unselected item's title must create a fresh item,
+  rather than attach that item's historical content to the current conversation.
+  Add IDs created earlier in the batch to the allowed set to preserve retry and
+  repeated-item idempotence. FileStore enforces this filter under its write lock.
+- Use the existing Store interface and a small shared capture_scope module.
+  Live MCP semantics and capture-queue recovery are outside this change.
+
 ## Empty project counts and foreign hook cwd (0.4.1, 2026-12-08)
 
 - A Codex tool hook can carry a visited repository's cwd while referencing a

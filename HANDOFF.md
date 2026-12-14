@@ -17,6 +17,45 @@ under .git; they are not pushed. The repair was published with an explicit
 force-with-lease check against the original remote tip. Runtime code and
 private memory are unchanged by this attribution correction.
 
+## Capture reference isolation (0.4.2, 2026-12-14)
+
+The owner explicitly limited this change to capture isolation. Reproduced the
+bug with fake Codex and Claude processes: a model could resolve an unselected
+question in a bound memory, and a valid earlier item in that batch was written.
+The new shared capture_scope checks require allowed source membership and a
+writable referenced workstream/project before any memory-content mutation.
+Both extraction validation and direct merge enforce the complete batch.
+
+Queued permissions are intersected with the live binding before context is
+built. If a model call outlives a narrowed binding, it aborts without sending
+the stale prompt again. Merge rechecks the original extraction permissions,
+refreshed job and live binding. Source selection cannot be widened by a queued
+update. Selected items from unbound workstreams are read-only to automatic
+capture; bind those workstreams too before changing their items.
+
+Also reproduced and fixed a duplicate-title bypass that reused an unselected
+item and attached its historical body to the current conversation. FileStore
+now accepts a capture-provided deduplication ID filter; capture includes newly
+created IDs to preserve repeated-item and resumed-session idempotence. Default
+Store/MCP behavior is unchanged for callers without this filter.
+
+All 188 source tests pass on Python 3.10.20 and 3.14.3, with 12 new regressions.
+Tests include fake provider retries, real-subprocess permission changes during
+extraction, merge-time changes, byte-identical Markdown on rejected batches,
+current/selected valid references, and scoped deduplication. Profiles, source
+sessions, stores, model output and package verification are temporary/fictional.
+See QA_REPORT.md for final package and deployment checks.
+
+Installed 0.4.2 from the verified wheel; all 34 runtime files match source and
+49 clean-wheel capture/store checks pass. The pre-upgrade worker finished
+before deployment required stopping it. No pending jobs were replayed, moved
+or cleared, and no native profile/configuration files were changed.
+
+Remaining work: failed-queue recovery, authenticated live provider verification,
+benchmark readiness/usage accounting and oversized-text handling remain open.
+The capture reference authorization blocker is fixed; this change does not
+claim those separate tasks are complete or alter live MCP authorization rules.
+
 ## Empty-project count diagnosis (0.4.1, 2026-12-08)
 
 The owner reported zero summary cards on the initial view and some projects.
