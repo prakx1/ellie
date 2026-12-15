@@ -74,7 +74,7 @@ async function loadHistory(offset = 0) {
     $("#history-exports").hidden = !data.total;
     for (const format of ["text", "json"]) {
       const link = $("#export-history-" + format);
-      link.href = historyExportUrl(format);
+      link.href = historyExportUrl(format === "text" ? "plain" : format);
       link.download = "ellie-messages-" + data.conversation + (format === "text" ? ".txt" : ".json");
     }
   } catch (error) {
@@ -88,7 +88,19 @@ $("#history-previous").addEventListener("click", () => loadHistory(Math.max(0, h
 $("#history-next").addEventListener("click", () => loadHistory(historyPage.next_offset));
 $("#copy-history").addEventListener("click", async () => {
   if (!historyPage) return;
-  const text = historyPage.messages.map(message => (message.timestamp || "Timestamp unavailable") + "\n" + message.text).join("\n\n");
-  try { await navigator.clipboard.writeText(text); $("#history-copy-status").textContent = "Page copied"; }
-  catch { $("#history-copy-status").textContent = "Select and copy the message text."; }
+  const request = historyRequest;
+  const copy = $("#copy-history");
+  copy.disabled = true;
+  $("#history-copy-status").textContent = "Reading all available messages…";
+  try {
+    const data = await api("/api/messages/export", historyParams({format: "json"}));
+    if (request !== historyRequest || !$("#history").open) return;
+    const text = data.messages.map((message, index) => (index + 1) + ".\n" + message.text).join("\n\n");
+    await navigator.clipboard.writeText(text);
+    if (request !== historyRequest) return;
+    $("#history-warnings").replaceChildren(...data.warnings.map(warning => el("p", "", warning)));
+    $("#history-copy-status").textContent = "Copied " + numberFormatter.format(data.messages.length) + " available messages" + (data.warnings.length ? "; review history warnings." : "");
+  } catch {
+    if (request === historyRequest) $("#history-copy-status").textContent = "Could not copy. Use Export numbered text or select individual messages.";
+  } finally { copy.disabled = false; }
 });

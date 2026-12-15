@@ -1,5 +1,36 @@
 # Handoff
 
+## Searchable numbered message export (0.4.3, 2026-12-15)
+
+Implemented `ellie messages [ID_OR_TOPIC]` with native/registered conversation
+listing, topic search, unique ID prefixes, `--list`, `--cwd`, repeatable
+`--codex-home`, and numbered `--plain` output. Explicit profile roots also work
+for native Codex parent prefixes. Ambiguous matches list previews and require an
+ID. Native metadata must resolve to the requested project; exclusions and
+archive policy remain enforced. No transcript contents were copied into Git.
+
+User-message reads omit injected skill blocks and unwrap structured question
+replies to answers. Invalid answer wrappers produce a coverage warning. The UI
+now copies all available messages across pages and downloads numbered text;
+JSON and annotated CLI output remain available. README and guide document the
+commands, manual custom-profile discovery and availability limits.
+
+Verification: 191 unittest checks pass on Python 3.14 (174.8s) and 3.10 (199.5s),
+with temporary homes, stores and native roots. A clean Python 3.10 wheel smoke
+test with source imports disabled verified search, uncaptured custom-profile
+chats, numbered/JSON output, normalization, packaged assets, no source writes
+and zero runtime dependencies. HTTP tests export all 55 synthetic messages;
+a separate Node clipboard harness verifies copying all 55 while only 50 are
+visible, preserving branch and conversation scope. JavaScript syntax passes.
+Chrome interaction verification was blocked by its existing profile lock;
+no other browser was stopped or user profile altered.
+
+Next: isolated authenticated provider/picker checks and benchmark readiness
+remain pending from 0.4.2. Extra native roots must be supplied or inherited;
+they are not automatically discovered or persisted. Existing read limits can
+omit later messages and continue to warn. The owner's installed CLI was not
+upgraded during development; reinstall the checkout to use 0.4.3 locally.
+
 ## Required commit attribution (2026-11-20)
 
 All commits made for this project must be attributed to the user's personal

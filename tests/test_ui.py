@@ -49,6 +49,13 @@ class UITests(IsolatedTest):
         with urlopen(self.url + "/api/messages/export?" + params) as response:
             self.assertIn("text/plain", response.headers["Content-Type"])
             self.assertIn("User prompt 54", response.read().decode())
+        params = urlencode({"project": self.project, "conversation": session.id, "format": "plain"})
+        with urlopen(self.url + "/api/messages/export?" + params) as response:
+            text = response.read().decode()
+            self.assertTrue(text.startswith("1.\nUser prompt 0\n\n2.\n"))
+            self.assertTrue(text.endswith("55.\nUser prompt 54"))
+            self.assertNotIn("Timestamp", text)
+            self.assertNotIn("Source:", text)
         with self.assertRaises(HTTPError) as caught:
             self.get("/api/messages", project=self.project, conversation="../../secret")
         self.assertEqual(caught.exception.code, 400)

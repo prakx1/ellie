@@ -127,13 +127,19 @@ when opened, even if memory extraction is pending or failed. The viewer uses
 native Codex/Claude files first, then permitted Ellie archives, and shows gaps
 when history is unavailable. Private text and common credentials are filtered.
 
-From your project terminal:
+From your project terminal, find a chat by topic and copy your numbered messages:
 
 ```sh
-ellie conversations
-ellie messages CONVERSATION_ID
+ellie messages                              # list local conversations
+ellie messages "movie room" --plain          # find by words from your messages
+ellie messages CONVERSATION_ID --plain       # numbered messages, ready to copy
 ellie messages CONVERSATION_ID --json
 ```
+
+If several chats match, Ellie lists previews and asks you to choose an ID.
+Use `--cwd /path/to/repo` from another folder, and `--codex-home /path/to/profile`
+for a separate Codex profile. In the UI, **Copy all messages** and
+**Export numbered text** include all available messages across pages.
 
 See [message history and export](docs/guide.md#your-messages-and-export) for
 branch selection, pagination, privacy controls, and availability limits.
@@ -244,6 +250,7 @@ Run project commands from the project you are working on.
 | `ellie start codex` / `ellie start claude` | Choose memory before launching an agent. |
 | `ellie new NAME --goal '…' --done-when '…'` | Create a workstream with a clear goal. |
 | `ellie conversations` | Find the conversations behind a project's memory. |
+| `ellie messages 'TOPIC' --plain` | Find a chat and copy just your numbered messages. |
 | `ellie recall 'QUERY'` | Search saved knowledge. |
 | `ellie brief 'TASK'` | Assemble relevant context for a task. |
 | `ellie ui` | Open the local dashboard. |

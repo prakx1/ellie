@@ -1,5 +1,32 @@
 # Ellie verification
 
+## 0.4.3 searchable numbered user messages — 2026-12-15
+
+- All 191 unittest checks pass on Python 3.14 (174.808s) and Python 3.10
+  (199.469s), using isolated HOME, CODEX_HOME, ELLIE_HOME, Claude and XDG roots.
+  Model-dependent existing tests still use canned agent scripts.
+- New CLI regressions find an unregistered chat in an explicit extra Codex
+  profile, list available native chats and export exact numbered text without
+  changing source/store/repository bytes. Ambiguous searches require an ID;
+  unique prefixes work, exclusions are honored, and foreign native histories
+  are rejected even with misleading Ellie registry associations.
+- History regression covers injected skills in both Codex event/response
+  formats, structured answers, malformed answer warnings, redaction, paired
+  records and repeated user input. Existing branch, bounded-parent, archive,
+  pagination, read-limit and privacy checks still pass.
+- Real local HTTP requests verify numbered text export includes all 55 fixture
+  messages across pages. A private Node harness runs the actual clipboard click
+  handler with a 50-message visible page and a 55-message export, checking all
+  messages, numbering, pinned branch and selected-conversation parameters.
+  JavaScript syntax validation passes. Browser interaction testing could not
+  start because the Chrome tool reported an existing profile lock.
+- A wheel built from a temporary source copy installs in a clean Python 3.10
+  environment. With PYTHONPATH removed, its CLI verifies custom-profile topic
+  search, unregistered conversation listing, numbered/JSON output, skill and
+  answer filtering, packaged search/UI files, no source writes and no runtime
+  dependencies. No real transcript, credential, private memory or project
+  content was used as a development fixture or committed.
+
 ## Operational queue recovery — 2026-12-14
 
 Ran an owner-authorized recovery pass against private application state, with

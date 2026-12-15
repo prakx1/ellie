@@ -18,6 +18,27 @@ class HistoryTests(IsolatedTest):
         self.memory()
         self.store.link(self.checkout, self.project)
 
+    def test_user_history_unwraps_answers_and_omits_injected_skills_in_both_codex_formats(self):
+        session = write_session(self, count=0)
+        answer = '<send_user_message_question_reply>\n' + json.dumps([
+            {"answer": "Use two browsers", "question": "Agent question must not be exported"},
+            {"answer": "password=secret", "question": "Another agent question"},
+        ]) + '\n</send_user_message_question_reply>'
+        texts = ["Build a movie room", "<skill>\n<name>spec</name>Injected instructions</skill>",
+                 answer, "<send_user_message_question_reply>invalid</send_user_message_question_reply>",
+                 "Repeat", "Repeat"]
+        with session.path.open("a") as stream:
+            for text in texts:
+                stream.write(json.dumps({"type": "response_item", "timestamp": "2026-01-01T00:00:00Z", "payload": {"type": "message",
+                    "role": "user", "content": [{"type": "input_text", "text": text}]}}) + "\n")
+                stream.write(json.dumps({"type": "event_msg", "payload": {"type": "user_message",
+                    "message": text}, "timestamp": "2026-01-01T00:00:00Z"}) + "\n")
+        data = read_messages(self.store, self.project, session.id)
+        self.assertEqual([m["text"] for m in data["messages"]],
+            ["Build a movie room", "Use two browsers\n[redacted]", "Repeat", "Repeat"])
+        self.assertIn("answer", " ".join(data["warnings"]).lower())
+        self.assertNotIn("Agent question", json.dumps(data))
+
     def test_native_codex_messages_are_ordered_without_extraction_or_writes(self):
         session = write_session(self, count=3)
         self.store.write_sessions(self.project, {session.id: {"agent": "codex", "capture": "failed"}})

@@ -1,5 +1,26 @@
 # Decisions
 
+## Searchable numbered message export (0.4.3, 2026-12-15)
+
+- Extend the existing read-only message viewer with an explicit CLI catalog and
+  topic/ID-prefix search, including native chats that have no Ellie registry
+  entry. Search user-authored messages in the newest physical history and its
+  permitted ancestor prefixes. Multiple matches return previews and require an
+  ID; never select a conversation because its registry entry happened to exist.
+- Keep project ownership verified against native metadata. `--cwd` selects the
+  repository and repeatable `--codex-home` adds explicit profile roots for this
+  invocation. Preserve the usual environment overrides. Do not search arbitrary
+  home directories, evaluate repository launchers or change profile settings.
+  Cache project resolution per cwd within one discovery request.
+- Normalize structured question replies to their answers before redaction and
+  event/response pairing. Omit injected skill/instruction blocks in both Codex
+  formats, retain repeated user input, and warn when an answer cannot be parsed.
+- Preserve the existing annotated text and JSON formats. Add `--plain` for
+  numbered messages with coverage warnings on stderr. Dashboard Copy all messages
+  fetches every available message from the pinned branch and current selection;
+  numbered text downloads use the same renderer. Existing bounds and exclusions
+  still apply. Reading history does not load it into the agent's memory context.
+
 ## Capture reference isolation (0.4.2, 2026-12-14)
 
 - Treat supersedes and resolved_questions as writes to their referenced items,

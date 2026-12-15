@@ -271,9 +271,10 @@ ellie ui --port 9000         # choose a specific port
 
 Open **Conversations → Your messages** to read the messages you sent in a Codex
 or Claude Code chat. Messages appear in conversation order, 50 per page, with
-timestamps, individual copy buttons, **Copy page**, **Export text**, and
-**Export JSON**. Exports include all available messages, rather than only the
-visible page. Close and reopen the view to read newly persisted turns.
+timestamps, individual copy buttons, **Copy all messages**, **Export numbered text**,
+and **Export JSON**. Copying the chat and exporting include all available messages
+across pages. Numbered text contains just your messages, without timestamps or
+source headers. Close and reopen the view to read newly persisted turns.
 
 The viewer reads native session files first, including Codex archived sessions.
 This works while extraction is queued or failed and does not invoke either
@@ -285,17 +286,43 @@ is implied: upstream truncation, disabled archives, or deleted files can leave g
 From a terminal in the project:
 
 ```sh
-ellie conversations                         # find a conversation ID
+ellie messages                              # list local chats, including uncaptured chats
+ellie messages "movie room" --list           # search words in your messages; show matching previews
+ellie messages "movie room" --plain          # export if exactly one chat matches
+ellie messages CONVERSATION_ID --plain       # just numbered messages, ready to copy
 ellie messages CONVERSATION_ID              # all available user messages as text
 ellie messages CONVERSATION_ID --json       # messages plus source/coverage metadata
 ellie messages CONVERSATION_ID --offset 50 --limit 50
 ellie messages CONVERSATION_ID --branch PHYSICAL_HISTORY_ID
 ```
 
+You can use a unique ID prefix instead of the full ID. When multiple chats match,
+Ellie prints their IDs, agent, date, message count and matching message previews;
+it exits without exporting a guessed conversation. Search checks user messages
+in the newest physical history and its permitted parent prefixes, within the
+same read limits as export. It does not search assistant replies or skill blocks.
+
+To work from another folder or read a custom Codex profile:
+
+```sh
+ellie messages "movie room" --cwd /path/to/repo --plain
+ellie messages "movie room" --cwd /path/to/repo --codex-home /path/to/profile --plain
+```
+
+The default roots still follow `CODEX_HOME` and `CLAUDE_CONFIG_DIR`. Repeat
+`--codex-home` to include additional profiles for this command. Ellie only reads
+their `sessions/` and `archived_sessions/` directories and checks the native
+metadata's project identity. It does not inspect launcher scripts, scan arbitrary
+home directories, remember extra roots, or change agent configuration. Start a
+new command with the extra root when needed. A chat created in a different parent
+project stays separate even if it later edited files in this repository.
+
 The CLI prints to stdout without creating export files or changing memory.
 JSON includes message IDs, role, timestamps, text, source, selected branch,
 available branches, pagination, and warnings. The dashboard downloads exports
-through your browser.
+through your browser. `--plain` sends coverage warnings to stderr so copied
+stdout contains just numbered messages. Keep those warnings in mind before
+treating an export as complete.
 
 For multiple physical Codex histories sharing a conversation ID, the default is
 the most recently modified native history. Choose another in **History branch**
@@ -309,6 +336,10 @@ cannot be viewed, and dashboard history follows the active conversation filter.
 `ellie privacy --archives off` disables archive fallback. Explicit native viewing
 remains available and creates no archive. Pausing capture preserves access to
 already available history.
+
+Structured question replies contain just your answers, in their original order;
+the agent's question text and internal reply identifiers are removed. Malformed
+answer records are omitted with a warning. Repeated user messages remain separate.
 
 Reads are bounded to 32 MiB across the chosen history and parent sources, with
 a 4 MiB per-record limit. If a limit is reached, the available prefix is shown
@@ -414,7 +445,7 @@ names the `load`/`get` calls the agent should make instead of inlining it.
 | `ellie` / `ellie status` | Project, memories, last selection, archives, uncaptured sessions |
 | `ellie ui [--port 8767] [--no-open]` | Local read-only HTML dashboard for projects, memory, search, and activity |
 | `ellie conversations [--json]` | Project-scoped conversation catalog, source item IDs and capture state |
-| `ellie messages ID [--json] [--branch ID] [--offset N --limit N]` | Read or export your local conversation messages with source and gap metadata |
+| `ellie messages [ID_OR_TOPIC] [--list] [--plain\|--json] [--cwd PATH] [--codex-home PATH]` | Find local chats, then copy numbered user messages or export with coverage metadata; supports branch and pagination options |
 | `ellie timeline [ID] [--conversation ID]` | Nearby historical items within the chosen source context |
 | `ellie privacy [pause\|resume\|exclude\|include] [ID]` | Capture controls; `--archives filtered\|off` controls future owned archives |
 | `ellie start [codex\|claude]` | Launch with selected context; `--no-capture` disables automatic extraction |

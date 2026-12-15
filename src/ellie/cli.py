@@ -59,8 +59,13 @@ def parser() -> argparse.ArgumentParser:
     conversations = commands.add_parser("conversations", help="List this project's saved conversations and source item IDs")
     conversations.add_argument("--json", action="store_true")
     messages = commands.add_parser("messages", help="View or export your messages from one local conversation")
-    messages.add_argument("conversation", help="Conversation ID from ellie conversations")
-    messages.add_argument("--json", action="store_true", help="Print messages and coverage metadata as JSON")
+    messages.add_argument("conversation", nargs="?", help="Conversation ID, unique ID prefix, or words from your messages")
+    output = messages.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true", help="Print messages and coverage metadata as JSON")
+    output.add_argument("--plain", action="store_true", help="Print only your messages, numbered and ready to copy")
+    messages.add_argument("--list", action="store_true", help="List matching local chats instead of exporting one")
+    messages.add_argument("--cwd", type=Path, help="Find conversations for this repository folder")
+    messages.add_argument("--codex-home", type=Path, action="append", default=[], help="Also read this custom Codex profile (repeatable)")
     messages.add_argument("--branch", help="Select a physical Codex history instead of the most recently updated one")
     messages.add_argument("--offset", type=int, default=0)
     messages.add_argument("--limit", type=int, help="Print a page of 1–200 messages (default: all available)")
@@ -280,12 +285,38 @@ def main(argv: list[str] | None = None) -> int:
             return run(FileStore(), port=options.port, open_browser=not options.no_open)
         if options.command == "messages":
             from .history import format_messages, read_messages
+            from .history_search import find_conversations
             from .store import FileStore
             store = FileStore()
-            project, _ = store.resolve_project(Path.cwd())
-            data = read_messages(store, project, options.conversation, branch=options.branch,
-                                 offset=options.offset, limit=options.limit)
-            print(json.dumps(data, ensure_ascii=False, indent=2) if options.json else format_messages(data), end="\n")
+            cwd = options.cwd.expanduser() if options.cwd else Path.cwd()
+            if not cwd.is_dir():
+                raise ValueError("Repository folder does not exist: " + str(cwd))
+            project, _ = store.resolve_project(cwd)
+            conversation = options.conversation
+            if options.list or not conversation or not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", conversation):
+                matches = find_conversations(store, project, conversation or "", codex_homes=options.codex_home)
+                rows = matches["conversations"]
+                if options.list or not conversation or len(rows) != 1:
+                    if options.json:
+                        print(json.dumps(matches, ensure_ascii=False, indent=2))
+                    else:
+                        for row in rows:
+                            print(f"{row['id']} · {row['agent']} · {row['total']} messages · {row['updated']}\n  {row['preview']}")
+                        if not rows:
+                            print("No matching conversations in the configured profiles. Use --codex-home PATH for a custom Codex profile.")
+                    for warning in matches["warnings"]:
+                        print("ellie: " + warning, file=sys.stderr)
+                    if conversation and not options.list:
+                        print("ellie: Choose a conversation ID from the matches above." if rows else "ellie: No matching conversation found.", file=sys.stderr)
+                        return 1
+                    return 0
+                conversation = rows[0]["id"]
+            data = read_messages(store, project, conversation, branch=options.branch,
+                                 offset=options.offset, limit=options.limit, codex_homes=options.codex_home)
+            print(json.dumps(data, ensure_ascii=False, indent=2) if options.json else format_messages(data, plain=options.plain), end="\n")
+            if options.plain:
+                for warning in data["warnings"]:
+                    print("ellie: " + warning, file=sys.stderr)
             return 0
         if options.command == "mcp":
             from .mcp_server import main as mcp

@@ -9,6 +9,48 @@ from tests.support import IsolatedTest
 
 
 class CLITests(IsolatedTest):
+    def test_messages_find_unregistered_chat_in_explicit_profile_and_print_numbered_text(self):
+        from tests.fake_agents import write_session
+        old = write_session(self, count=1)
+        fresh = write_session(self, count=2)
+        profile = self.root / "separate-profile"
+        path = profile / "sessions" / fresh.path.name
+        path.parent.mkdir(parents=True)
+        path.write_text(fresh.path.read_text().replace("User prompt 0", "Build a movie room")
+                        .replace("User prompt 1", "Use FastAPI"))
+        fresh.path.unlink()
+        before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        args = ("--cwd", str(self.checkout), "--codex-home", str(profile))
+        output = self.cli("messages", "movie room", *args, "--plain").stdout
+        self.assertEqual(output, "1.\nBuild a movie room\n\n2.\nUse FastAPI\n")
+        listing = json.loads(self.cli("messages", *args, "--list", "--json").stdout)
+        self.assertEqual({row["id"] for row in listing["conversations"]}, {old.id, fresh.id})
+        self.assertEqual(before, {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()})
+
+    def test_message_search_refuses_to_guess_and_honors_project_and_privacy_boundaries(self):
+        from tests.fake_agents import write_session
+        from ellie.privacy import control
+        first = write_session(self, count=1)
+        second = write_session(self, "claude", count=1)
+        foreign = self.root / "other-repo"
+        foreign.mkdir()
+        other = write_session(self, cwd=foreign, count=1)
+        self.memory()
+        self.store.write_sessions(self.project, {other.id: {"agent": "codex", "title": "Wrong association"}})
+        # A misleading registry entry must not import foreign native messages.
+        matches = self.cli("messages", "User prompt", "--plain", expected=1)
+        self.assertIn(first.id, matches.stdout)
+        self.assertIn(second.id, matches.stdout)
+        self.assertNotIn(other.id, matches.stdout)
+        self.assertIn("Choose a conversation ID", matches.stderr)
+        control(self.store, self.project, "exclude", first.id)
+        data = json.loads(self.cli("messages", "User prompt", "--json").stdout)
+        self.assertEqual(data["conversation"], second.id)
+        self.assertEqual(self.cli("messages", second.id[:12], "--plain").stdout, "1.\nUser prompt 0\n")
+        missing = self.cli("messages", "there is no such topic", "--plain", expected=1)
+        self.assertIn("--codex-home", missing.stdout)
+
+
     def test_messages_export_reads_native_history_without_creating_memory_or_consuming_summaries(self):
         from tests.fake_agents import write_session
         session = write_session(self, "claude", count=3)

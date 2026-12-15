@@ -18,7 +18,27 @@ from .redact import redact
 MAX_BYTES = 32 * 1024 * 1024
 MAX_LINE = 4 * 1024 * 1024
 NOTICE = "Available persisted messages only. Private text and common credentials are filtered; missing records cannot be recovered."
-INJECTED = ("<environment_context>", "<instructions>", "# AGENTS.md", "# Repository instructions")
+INJECTED = ("<environment_context>", "<instructions>", "# AGENTS.md", "# Repository instructions", "<skill>")
+
+
+def _user_text(text, warnings):
+    """Remove client-injected context and keep only answers from question replies."""
+    stripped = text.lstrip()
+    if stripped.startswith(INJECTED):
+        return ""
+    if stripped.startswith("<send_user_message_question_reply>"):
+        match = re.fullmatch(r"<send_user_message_question_reply>\s*(.*?)\s*</send_user_message_question_reply>\s*",
+                             stripped, re.DOTALL)
+        try:
+            replies = json.loads(match[1]) if match else None
+            if not isinstance(replies, list) or not all(isinstance(reply, dict)
+                    and isinstance(reply.get("answer"), str) for reply in replies):
+                raise ValueError("Invalid answers")
+            return "\n".join(reply["answer"] for reply in replies)
+        except ValueError:
+            warnings.append("An unreadable question answer was omitted; history may have gaps.")
+            return ""
+    return text
 
 
 def _text(content):
@@ -33,45 +53,54 @@ def _text(content):
     return ""
 
 
-def _codex_paths():
-    return [*codex.paths(), *(codex.root() / "archived_sessions").glob("**/rollout-*.jsonl")]
+def _codex_roots(homes=()):
+    return list(dict.fromkeys(path.expanduser().resolve() for path in [codex.root(), *map(Path, homes)]))
 
 
-def _codex_source(store, project, path):
+def _codex_paths(homes=()):
+    return sorted({path for root in _codex_roots(homes) for folder in ("sessions", "archived_sessions")
+                   for path in (root / folder).glob("**/rollout-*.jsonl")})
+
+
+def _source_project(store, cwd, cache):
+    if cwd not in cache:
+        cache[cwd] = store.resolve_project(Path(cwd))[0]
+    return cache[cwd]
+
+
+def _codex_source(store, project, path, homes=(), project_cache=None):
     resolved = path.resolve()
-    if not any(resolved.is_relative_to(codex.root().resolve() / folder) for folder in ("sessions", "archived_sessions")):
+    if not any(resolved.is_relative_to(root / folder) for root in _codex_roots(homes)
+               for folder in ("sessions", "archived_sessions")):
         raise ValueError("Session path is outside the Codex session directories")
-    with path.open("rb") as stream:
-        row = json.loads(stream.readline(MAX_LINE))
-    if not isinstance(row, dict):
-        raise ValueError("Missing Codex session metadata")
-    meta = row.get("payload", {})
-    if row.get("type") != "session_meta" or not isinstance(meta, dict) or not meta.get("cwd"):
-        raise ValueError("Missing Codex session metadata")
-    if "subagent" in str(meta.get("source", "")).lower() or store.resolve_project(Path(meta["cwd"]))[0] != project:
+    meta = codex.metadata(path)
+    cache = {} if project_cache is None else project_cache
+    if "subagent" in str(meta.get("source", "")).lower() or _source_project(store, meta["cwd"], cache) != project:
         raise ValueError("Session is outside this project")
     return {"path": path, "agent": "codex", "id": session_id(path.stem[-36:]), "meta": meta,
             "version": path.stat().st_mtime_ns}
 
 
-def _native_candidates(store, project, conversation, record):
-    try:
-        session_id(conversation)
-    except ValueError:
-        return []
+def _native_sources(store, project, conversation=None, record=None, homes=()):
+    """Read project-verified headers, including uncaptured local conversations."""
+    record = record or {}
     candidates = []
+    project_cache = {}
     tokens = {conversation, record.get("source_history_id", conversation), *record.get("source_checkpoints", {})}
-    for agent, paths, root in (("codex", _codex_paths(), codex.root()),
-                               ("claude", (claude.root() / "projects").glob("*/" + conversation + ".jsonl"), claude.root())):
+    for agent, paths, root in (("codex", _codex_paths(homes), None),
+                               ("claude", claude.paths(), claude.root())):
         for path in paths:
             try:
-                if not any(token in path.name for token in tokens if isinstance(token, str)) or not path.resolve().is_relative_to(root.resolve()):
+                if conversation and not any(token in path.name for token in tokens if isinstance(token, str)):
+                    continue
+                if root is not None and not path.resolve().is_relative_to(root.resolve() / "projects"):
                     continue
                 with path.open("rb") as stream:
                     if agent == "codex":
-                        source = _codex_source(store, project, path)
+                        source = _codex_source(store, project, path, homes, project_cache)
                         meta = source["meta"]
-                        if meta.get("id", meta.get("session_id")) != conversation:
+                        logical = meta.get("id", meta.get("session_id"))
+                        if conversation and logical != conversation:
                             continue
                     else:
                         meta = {}
@@ -87,17 +116,28 @@ def _native_candidates(store, project, conversation, record):
                                 continue
                             if not isinstance(row, dict):
                                 continue
-                            if row.get("sessionId") == conversation and row.get("cwd") and not row.get("isSidechain"):
+                            if row.get("sessionId") == path.stem and row.get("cwd") and not row.get("isSidechain"):
                                 meta = row
                                 break
-                    if not meta.get("cwd") or store.resolve_project(Path(meta["cwd"]))[0] != project:
+                        logical = session_id(path.stem)
+                    if not meta.get("cwd") or _source_project(store, meta["cwd"], project_cache) != project:
+                        continue
+                    if conversation and logical != conversation:
                         continue
                 physical = session_id(path.stem[-36:])
-                candidates.append({"path": path, "agent": agent, "id": physical, "meta": meta,
+                candidates.append({"path": path, "agent": agent, "id": physical, "conversation": logical, "meta": meta,
                                    "version": path.stat().st_mtime_ns})
             except (OSError, ValueError, TypeError, AttributeError):
                 continue
     return sorted(candidates, key=lambda source: (source["version"], source["id"]), reverse=True)
+
+
+def _native_candidates(store, project, conversation, record, homes=()):
+    try:
+        session_id(conversation)
+    except ValueError:
+        return []
+    return _native_sources(store, project, conversation, record, homes)
 
 
 def _project_messages(lines, agent, conversation, physical, warnings, *, budget=None, origin=0, excluded=(), occurrences=None):
@@ -150,8 +190,7 @@ def _project_messages(lines, agent, conversation, physical, warnings, *, budget=
                     text, identity = _text(item.get("content")), item.get("id")
             elif row.get("type") == "response_item" and payload.get("type") == "message" and payload.get("role") == "user":
                 text, identity, target = _text(payload.get("content")), payload.get("id"), fallback
-                if text.lstrip().startswith(INJECTED):
-                    continue
+        text = _user_text(text, warnings)
         if text:
             safe = redact(text)
             fallback_id = f"{physical}:{record_position}"
@@ -211,7 +250,7 @@ def _native_lines(path, end=None):
             yield line
 
 
-def _native_messages(store, project, source, warnings, *, budget=None, end=None, seen=None, parents=(), excluded=()):
+def _native_messages(store, project, source, warnings, *, budget=None, end=None, seen=None, parents=(), excluded=(), homes=()):
     budget = budget if budget is not None else [MAX_BYTES]
     seen = set() if seen is None else seen
     if source["id"] in seen or len(seen) >= 50:
@@ -224,14 +263,14 @@ def _native_messages(store, project, source, warnings, *, budget=None, end=None,
         try:
             parent_id = session_id(base["thread_id"])
             bound = base["end_byte_offset"]
-            parent_path = next(path for path in _codex_paths() if path.stem.endswith(parent_id))
+            parent_path = next(path for path in _codex_paths(homes) if path.stem.endswith(parent_id))
             if isinstance(bound, bool) or not isinstance(bound, int) or not 0 < bound <= parent_path.stat().st_size:
                 raise ValueError("Invalid parent boundary")
-            parent = _codex_source(store, project, parent_path)
+            parent = _codex_source(store, project, parent_path, homes)
             if parent_id in excluded or parent["meta"].get("id", parent["meta"].get("session_id")) in excluded:
                 raise ValueError("Parent history is excluded")
             result.extend(_native_messages(store, project, parent, warnings, budget=budget, end=bound,
-                                           seen=seen, parents=parents, excluded=excluded))
+                                           seen=seen, parents=parents, excluded=excluded, homes=homes))
         except (StopIteration, KeyError, TypeError, OSError, ValueError):
             matching = next((i for i, parent in enumerate(parents) if isinstance(base, dict)
                 and parent.get("thread_id") == base.get("thread_id")
@@ -304,7 +343,8 @@ def _archive_messages(store, project, conversation, record, warnings, excluded):
     return _dedupe(result)
 
 
-def read_messages(store, project: str, conversation: str, *, offset: int = 0, limit: int | None = 50, branch: str | None = None) -> dict:
+def read_messages(store, project: str, conversation: str, *, offset: int = 0, limit: int | None = 50,
+                  branch: str | None = None, codex_homes=()) -> dict:
     validate_project(project)
     validate_id(conversation)
     if branch is not None:
@@ -315,7 +355,7 @@ def read_messages(store, project: str, conversation: str, *, offset: int = 0, li
     privacy = policy(store, project)
     if conversation in privacy["excluded"]:
         raise ValueError("This conversation is excluded from history viewing")
-    candidates = _native_candidates(store, project, conversation, record or {})
+    candidates = _native_candidates(store, project, conversation, record or {}, codex_homes)
     warnings = []
     if candidates:
         source = next((candidate for candidate in candidates if candidate["id"] == branch), None) if branch else candidates[0]
@@ -325,7 +365,8 @@ def read_messages(store, project: str, conversation: str, *, offset: int = 0, li
         if len(candidates) > 1:
             warnings.append("This conversation has multiple physical histories. Only the selected branch and its parent prefixes are shown.")
         messages = _native_messages(store, project, source, warnings,
-            parents=(record or {}).get("ancestry", []) if privacy["archives"] != "off" else (), excluded=privacy["excluded"])
+            parents=(record or {}).get("ancestry", []) if privacy["archives"] != "off" else (),
+            excluded=privacy["excluded"], homes=codex_homes)
     else:
         if record is None:
             raise FileNotFoundError("Conversation history is unavailable in this project")
@@ -351,7 +392,10 @@ def read_messages(store, project: str, conversation: str, *, offset: int = 0, li
             "messages": messages[offset:stop]}
 
 
-def format_messages(data: dict) -> str:
+def format_messages(data: dict, *, plain: bool = False) -> str:
+    if plain:
+        return "\n\n".join(f"{data['offset'] + i + 1}.\n{message['text']}"
+                           for i, message in enumerate(data["messages"]))
     header = ["Your messages · " + data["conversation"], "Project: " + data["project"],
               "Source: " + data["source"] + " · Branch: " + data["branch"],
               f"Showing {len(data['messages'])} of {data['total']} available messages", data["notice"]]
