@@ -8,7 +8,7 @@ Project memory for **Codex CLI** and **Claude Code**.
 
 Keep the decisions, failed attempts, and next steps behind your code across chats and agents.
 
-[Features](#features) · [Quickstart](#quickstart) · [Dashboard](#the-dashboard) · [User guide](docs/guide.md)
+[Features](#features) · [Quickstart](#quickstart) · [Your prompts](#extract-your-prompts) · [Dashboard](#the-dashboard) · [User guide](docs/guide.md)
 
 </div>
 
@@ -122,30 +122,49 @@ Open [127.0.0.1:8767](http://127.0.0.1:8767/) if your browser does not open
 automatically. **Keep that terminal running.** The dashboard runs separately
 from capture; saving does not require an open browser.
 
-To retrieve what you said, open **Conversations → Your messages**. History loads
-when opened, even if memory extraction is pending or failed. The viewer uses
-native Codex/Claude files first, then permitted Ellie archives, and shows gaps
-when history is unavailable. Private text and common credentials are filtered.
+Need another install method or an existing-install upgrade?
+See the [installation guide](docs/guide.md#install).
 
-From your project terminal, find a chat by topic and copy your numbered messages:
+## Extract your prompts
+
+Find what you told your agent and copy it as a numbered list, ready to reuse.
+Search by words from your messages, or choose a conversation ID.
+
+From your project terminal:
 
 ```sh
 ellie messages                              # list local conversations
-ellie messages "movie room" --plain          # find by words from your messages
+ellie messages "checkout retries" --plain    # find by words from your messages
 ellie messages CONVERSATION_ID --plain       # numbered messages, ready to copy
 ellie messages CONVERSATION_ID --json
 ```
 
+[![Sample Ellie terminal output: find the checkout-retries conversation by topic and export four numbered user prompts](docs/images/prompt-export-cli.svg)](docs/images/prompt-export-cli.svg)
+
+*Actual CLI output from a fictional `demo-store` chat. Click to view at full size.*
+
 If several chats match, Ellie lists previews and asks you to choose an ID.
 Use `--cwd /path/to/repo` from another folder, and `--codex-home /path/to/profile`
-for a separate Codex profile. In the UI, **Copy all messages** and
-**Export numbered text** include all available messages across pages.
+for a separate Codex profile.
+
+In the UI, open **Conversations → Your messages**, then choose **Copy all messages**
+or **Export numbered text**. Both include all available messages across pages.
+
+<details>
+<summary>See the sample conversation in the dashboard</summary>
+
+[![Ellie message viewer showing four fictional checkout prompts with Copy all messages, Export numbered text, and Export JSON controls](docs/images/conversation-prompts.png)](docs/images/conversation-prompts.png)
+
+*A fictional `demo-store` conversation in the local dashboard.*
+
+</details>
+
+History loads when opened, even if extraction is pending or failed. The viewer
+reads native Codex/Claude files first, then permitted Ellie archives, and shows
+warnings for unavailable history. Private text and common credentials are filtered.
 
 See [message history and export](docs/guide.md#your-messages-and-export) for
 branch selection, pagination, privacy controls, and availability limits.
-
-Need another install method or an existing-install upgrade?
-See the [installation guide](docs/guide.md#install).
 
 ## Choose the context for your next task
 

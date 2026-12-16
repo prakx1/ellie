@@ -1,5 +1,20 @@
 # Handoff
 
+## Prompt-export sample images (2026-12-16)
+
+Added a dedicated README section for extracting prompts, a terminal illustration
+rendered from actual CLI output, and a dashboard message-viewer screenshot.
+Both use a newly created fictional demo-store conversation with four sample
+checkout prompts. The guide includes the same images. No real project names,
+transcripts or memory appear in the new assets.
+
+Created the fixture under temporary HOME/CODEX_HOME/ELLIE_HOME/Claude/XDG roots
+and used a separate temporary Chrome profile for the screenshot. Visually
+inspected both images, checked image/Markdown links, parsed the SVG and compared
+its displayed prompts with the CLI export. This change affects documentation
+and images only; the 191-test 0.4.3 runtime baseline remains unchanged.
+Next: the existing isolated provider/picker verification and benchmark work.
+
 ## Searchable numbered message export (0.4.3, 2026-12-15)
 
 Implemented `ellie messages [ID_OR_TOPIC]` with native/registered conversation

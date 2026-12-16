@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1050" viewBox="0 0 1440 1050" role="img" aria-labelledby="title desc">
+<title id="title">Find a conversation and export your numbered prompts</title>
+<desc id="desc">Actual Ellie CLI output from a fictional demo-store chat. Search checkout retries, choose its conversation ID, and use --plain to extract four numbered user prompts.</desc>
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#edf3e7"/><stop offset="1" stop-color="#f9faf6"/></linearGradient></defs>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}.mono{font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace}.output{fill:#d5e1db;font-size:18px}.command{fill:#d8eab5;font-size:20px}</style>
+<rect width="1440" height="1050" rx="24" fill="url(#bg)"/>
+<text x="60" y="65" font-size="19" font-weight="700" fill="#406052" letter-spacing="3">ELLIE / YOUR CONVERSATION PROMPTS</text>
+<text x="60" y="122" font-size="40" font-weight="700" fill="#192b2b">Find the chat. Copy your prompts.</text>
+<text x="60" y="157" font-size="20" fill="#52665c">A local conversation, ready to reuse as numbered text.</text>
+
+<rect x="56" y="196" width="1328" height="230" rx="16" fill="#142329"/>
+<path d="M72 196H1368Q1384 196 1384 212V251H56V212Q56 196 72 196" fill="#20343a"/>
+<circle cx="83" cy="224" r="6" fill="#eb937f"/>
+<circle cx="108" cy="224" r="6" fill="#e9c783"/>
+<circle cx="133" cy="224" r="6" fill="#a9c88c"/>
+<text x="170" y="230" font-size="15" font-weight="600" fill="#d5e1db" letter-spacing="1">01   FIND A CONVERSATION BY TOPIC</text>
+<text class="mono command" x="86" y="291" xml:space="preserve">$ ellie messages &quot;checkout retries&quot; --list</text>
+<text class="mono output" x="86" y="340" xml:space="preserve">cd30bb8e-5506-45a7-af52-d5405d446498 · codex · 4 messages · 2026-12-01T09:00:00Z</text>
+<text class="mono output" x="86" y="368" xml:space="preserve">  Make checkout retries safe when the payment provider is slow.</text>
+<rect x="56" y="456" width="1328" height="518" rx="16" fill="#142329"/>
+<path d="M72 456H1368Q1384 456 1384 472V511H56V472Q56 456 72 456" fill="#20343a"/>
+<circle cx="83" cy="484" r="6" fill="#eb937f"/>
+<circle cx="108" cy="484" r="6" fill="#e9c783"/>
+<circle cx="133" cy="484" r="6" fill="#a9c88c"/>
+<text x="170" y="490" font-size="15" font-weight="600" fill="#d5e1db" letter-spacing="1">02   EXPORT JUST YOUR NUMBERED PROMPTS</text>
+<text class="mono command" x="86" y="551" xml:space="preserve">$ ellie messages cd30bb8e-5506-45a7-af52-d5405d446498 --plain</text>
+<text class="mono output" x="86" y="601" xml:space="preserve">1.</text>
+<text class="mono output" x="86" y="629" xml:space="preserve">Make checkout retries safe when the payment provider is slow.</text>
+<text class="mono output" x="86" y="685" xml:space="preserve">2.</text>
+<text class="mono output" x="86" y="713" xml:space="preserve">Use idempotency keys so retrying a payment never creates a second charge.</text>
+<text class="mono output" x="86" y="769" xml:space="preserve">3.</text>
+<text class="mono output" x="86" y="797" xml:space="preserve">Add tests for a timeout followed by a retry, and for two requests arriving together.</text>
+<text class="mono output" x="86" y="853" xml:space="preserve">4.</text>
+<text class="mono output" x="86" y="881" xml:space="preserve">Save a handoff with the decisions, test results, and next steps.</text>
+<text x="60" y="1017" font-size="16" fill="#52665c">FICTIONAL DEMO DATA  ·  ACTUAL CLI OUTPUT  ·  NO MODEL CALL REQUIRED</text></svg>

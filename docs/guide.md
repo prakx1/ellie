@@ -269,12 +269,20 @@ ellie ui --port 9000         # choose a specific port
 
 ### Your messages and export
 
+[![Sample Ellie commands for finding a conversation by topic and exporting numbered prompts](images/prompt-export-cli.svg)](images/prompt-export-cli.svg)
+
+*Actual command output using a fictional `demo-store` conversation.*
+
 Open **Conversations → Your messages** to read the messages you sent in a Codex
 or Claude Code chat. Messages appear in conversation order, 50 per page, with
 timestamps, individual copy buttons, **Copy all messages**, **Export numbered text**,
 and **Export JSON**. Copying the chat and exporting include all available messages
 across pages. Numbered text contains just your messages, without timestamps or
 source headers. Close and reopen the view to read newly persisted turns.
+
+[![Sample conversation message viewer with copy and numbered text export controls](images/conversation-prompts.png)](images/conversation-prompts.png)
+
+*All project names and messages in these examples are fictional.*
 
 The viewer reads native session files first, including Codex archived sessions.
 This works while extraction is queued or failed and does not invoke either
