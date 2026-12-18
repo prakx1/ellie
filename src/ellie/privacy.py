@@ -120,7 +120,7 @@ def _model_line(line: bytes) -> bytes:
 
 
 def read_chunk(path, offset: int = 0, *, upto: int | None = None, max_bytes: int = 1_048_576):
-    """Budget model text, while returning a cursor in the original JSONL bytes."""
+    """Read complete projected records; incremental capture uses read_checkpoint."""
     chunks, used = [], 0
     with path.open("rb") as stream:
         if offset:

@@ -18,6 +18,185 @@ from tests.support import IsolatedTest
 
 
 class CaptureTests(IsolatedTest):
+    def test_capture_wait_drains_an_oversized_pending_record(self):
+        session = write_session(self)
+        with session.path.open("a") as stream:
+            stream.write(json.dumps({"type": "event_msg", "payload": {"type": "agent_message",
+                "message": "x" * 1_200_000 + " END_WAIT_RECORD"}}) + "\n")
+        self.save_payload()
+        run = self.job(session)
+        self.store.update_pending(run, lambda job: job.update({"incremental": True, "transcript_path": str(session.path)}))
+        self.assertEqual(process_job(self.store, run)["capture"], "done")
+        def legacy_failure(records):
+            record = records[session.id]
+            record.pop("source_fragment", None)
+            record["source_checkpoints"][session.history_id].pop("fragment", None)
+            record["source_checkpoints"][session.history_id].pop("archive", None)
+            record.update({"capture": "failed", "error": "one transcript record exceeds the automatic checkpoint limit"})
+        self.store.update_sessions(self.project, legacy_failure)
+        self.store.update_pending(run, lambda job: job.update({"capture": "failed"}))
+        self.cli("capture", "--wait", "--session", session.id)
+        self.assertFalse(self.store.read_pending(run), "--wait returned with unfinished transcript pieces")
+        self.assertTrue(captured(session, self.store.read_sessions(self.project)))
+        self.assertIn("END_WAIT_RECORD", self.calls()[-1]["prompt"])
+
+    def test_failed_fragment_retries_from_the_last_committed_piece_in_a_new_worker(self):
+        session = write_session(self)
+        with session.path.open("a") as stream:
+            stream.write(json.dumps({"type": "event_msg", "payload": {"type": "agent_message",
+                "message": "BEGIN_RETRY_RECORD " + "x" * 1_200_000 + " END_RETRY_RECORD"}}) + "\n")
+        self.save_payload()
+        run = self.job(session)
+        self.store.update_pending(run, lambda job: job.update({"incremental": True, "transcript_path": str(session.path)}))
+        self.assertEqual(process_job(self.store, run)["capture"], "done")
+        self.assertEqual(process_job(self.store, run)["capture"], "done")
+        saved = deepcopy(self.store.read_sessions(self.project)[session.id]["source_checkpoints"][session.history_id])
+        self.assertIsNotNone(saved["fragment"])
+        self.assertNotIn("BEGIN_RETRY_RECORD", json.dumps(saved))
+        with patch.dict(os.environ, {"FAKE_MODE": "invalid"}):
+            failed = process_job(self.store, run)
+        self.assertEqual(failed["capture"], "failed", failed)
+        self.assertEqual(self.store.read_sessions(self.project)[session.id]["source_checkpoints"][session.history_id], saved)
+        expected_start = saved["fragment"]["text_offset"]
+        with session.path.open("a") as stream:
+            stream.write(json.dumps({"type": "event_msg", "payload": {"type": "agent_message", "message": "APPENDED_DURING_RETRY"}}) + "\n")
+        worker = subprocess.run([sys.executable, "-m", "ellie", "_capture", run], cwd=self.root,
+                                capture_output=True, text=True, timeout=20)
+        self.assertEqual(worker.returncode, 0, worker.stderr)
+        self.assertFalse(self.store.read_pending(run))
+        record = self.store.read_sessions(self.project)[session.id]
+        self.assertIsNone(record["source_checkpoints"][session.history_id]["fragment"])
+        self.assertEqual(record["source_version"], session.version)
+        from ellie.extract import TRANSCRIPT_INTRO
+        resumed = [call for call in self.calls() if '"type": "ellie_record_fragment"' in call["prompt"]][-1]
+        transcript = resumed["prompt"].split(TRANSCRIPT_INTRO)[1].split("\n", 1)[1]
+        self.assertEqual(json.loads(transcript)["text_start"], expected_start)
+        self.assertIn("APPENDED_DURING_RETRY", self.calls()[-1]["prompt"])
+
+    def test_partial_record_progress_is_separate_for_physical_codex_branches(self):
+        parent = write_session(self)
+        with parent.path.open("a") as stream:
+            stream.write(json.dumps({"type": "event_msg", "payload": {"type": "agent_message", "message": "A" * 1_200_000}}) + "\n")
+        child = write_codex_branch(parent)
+        child.path.write_bytes(child.path.read_bytes().replace(b"A" * 100, b"B" * 100))
+        self.save_payload()
+        jobs = []
+        saved = []
+        for session in (parent, child):
+            run = self.job(session)
+            jobs.append(run)
+            self.store.update_pending(run, lambda job: job.update({"incremental": True, "transcript_path": str(session.path)}))
+            for _ in range(2):
+                result = process_job(self.store, run)
+                self.assertEqual(result["capture"], "done", result)
+            checkpoint = self.store.read_sessions(self.project)[session.id]["source_checkpoints"][session.history_id]
+            self.assertIsNotNone(checkpoint["fragment"])
+            saved.append(deepcopy(checkpoint))
+        self.assertNotEqual(saved[0]["fragment"]["source_sha256"], saved[1]["fragment"]["source_sha256"])
+        for i, (session, run) in enumerate(zip((parent, child), jobs)):
+            result = process_job(self.store, run)
+            self.assertEqual(result["capture"], "done", result)
+            self.assertFalse(self.store.read_pending(run))
+            from ellie.extract import TRANSCRIPT_INTRO
+            piece = json.loads(self.calls()[-1]["prompt"].split(TRANSCRIPT_INTRO)[1].split("\n", 1)[1])
+            self.assertEqual(piece["text_start"], saved[i]["fragment"]["text_offset"])
+            self.assertEqual(piece["record_sha256"], saved[i]["fragment"]["source_sha256"])
+        self.assertTrue(captured(parent, self.store.read_sessions(self.project)))
+        self.assertTrue(captured(child, self.store.read_sessions(self.project)))
+
+    def test_pausing_or_excluding_between_fragments_keeps_progress_and_stops_model_calls(self):
+        from ellie.privacy import control
+        from ellie.capture import drain_job
+        session = write_session(self)
+        with session.path.open("a") as stream:
+            stream.write(json.dumps({"type": "event_msg", "payload": {"type": "agent_message", "message": "x" * 1_200_000}}) + "\n")
+        self.save_payload()
+        run = self.job(session)
+        self.store.update_pending(run, lambda job: job.update({"incremental": True, "transcript_path": str(session.path)}))
+        for _ in range(2):
+            self.assertEqual(process_job(self.store, run)["capture"], "done")
+        saved = deepcopy(self.store.read_sessions(self.project)[session.id]["source_checkpoints"][session.history_id])
+        calls = len(self.calls())
+        for stop, resume in (("pause", "resume"), ("exclude", "include")):
+            control(self.store, self.project, stop, session.id)
+            self.assertEqual(process_job(self.store, run)["capture"], "paused")
+            self.assertEqual(len(self.calls()), calls)
+            self.assertEqual(self.store.read_sessions(self.project)[session.id]["source_checkpoints"][session.history_id], saved)
+            control(self.store, self.project, resume, session.id)
+        self.assertEqual(drain_job(self.store, run)["capture"], "done")
+        self.assertFalse(self.store.read_pending(run))
+
+    def test_record_changed_during_extraction_does_not_commit_the_final_fragment(self):
+        session = write_session(self)
+        with session.path.open("a") as stream:
+            stream.write(json.dumps({"type": "event_msg", "payload": {"type": "agent_message", "message": "x" * 1_200_000}}) + "\n")
+        self.save_payload()
+        run = self.job(session)
+        self.store.update_pending(run, lambda job: job.update({"incremental": True, "transcript_path": str(session.path)}))
+        for _ in range(2):
+            self.assertEqual(process_job(self.store, run)["capture"], "done")
+        saved = deepcopy(self.store.read_sessions(self.project)[session.id]["source_checkpoints"][session.history_id])
+        self.payload["notes"] = [{"text": "Must not merge changed source", "memory": None}]
+        self.save_payload()
+        started, release = self.root / "started", self.root / "release"
+        env = {**os.environ, "FAKE_STARTED": str(started), "FAKE_RELEASE": str(release)}
+        code = "import json,sys;from ellie.capture import process_job;from ellie.store import FileStore;print(json.dumps(process_job(FileStore(),sys.argv[1])))"
+        worker = subprocess.Popen([sys.executable, "-c", code, run], cwd=self.root, env=env,
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            deadline = time.monotonic() + 10
+            while not started.exists() and time.monotonic() < deadline:
+                time.sleep(0.02)
+            self.assertTrue(started.exists())
+            session.path.write_bytes(session.path.read_bytes().replace(b"x" * 100, b"y" * 100))
+            release.touch()
+            out, err = worker.communicate(timeout=15)
+            self.assertEqual(worker.returncode, 0, err)
+            self.assertIn("changed during extraction", json.loads(out)["error"])
+            self.assertEqual(self.store.read_sessions(self.project)[session.id]["source_checkpoints"][session.history_id], saved)
+            self.assertNotIn("Must not merge changed source", self.store.read_memory(self.project, "work").render())
+        finally:
+            if worker.poll() is None:
+                worker.kill()
+                worker.communicate()
+
+    def test_oversized_text_record_does_not_stall_automatic_capture(self):
+        for agent in ("codex", "claude"):
+            with self.subTest(agent=agent):
+                session = write_session(self, agent)
+                large = "BEGIN_LARGE_RECORD " + "ordinary text 🐘 " * 70_000 + " END_LARGE_RECORD"
+                def row(text):
+                    if agent == "codex":
+                        return {"type": "event_msg", "payload": {"type": "agent_message", "message": text}}
+                    return {"type": "assistant", "sessionId": session.id, "message": {"role": "assistant", "content": text}}
+                with session.path.open("a") as stream:
+                    stream.write(json.dumps(row(large), ensure_ascii=False) + "\n")
+                    stream.write(json.dumps(row("AFTER_LARGE_RECORD")) + "\n")
+                original = session.path.read_bytes()
+                self.save_payload()
+                run = self.job(session)
+                self.store.update_pending(run, lambda job: job.update({"incremental": True, "transcript_path": str(session.path)}))
+                start = len(self.calls())
+                with patch.dict(os.environ, {"FAKE_MAX_INPUT": "1048576"}):
+                    for _ in range(10):
+                        result = process_job(self.store, run)
+                        self.assertEqual(result["capture"], "done", result)
+                        if not self.store.read_pending(run):
+                            break
+                self.assertFalse(self.store.read_pending(run), "Oversized record never finished")
+                record = self.store.read_sessions(self.project)[session.id]
+                self.assertEqual(record["source_checkpoints"][session.history_id]["version"], session.version)
+                calls = self.calls()[start:]
+                self.assertGreater(len(calls), 2)
+                self.assertTrue(all(len(call["prompt"].encode()) <= 1_048_576 for call in calls))
+                combined = "\n".join(call["prompt"] for call in calls)
+                for marker in ("BEGIN_LARGE_RECORD", "END_LARGE_RECORD", "AFTER_LARGE_RECORD"):
+                    self.assertIn(marker, combined)
+                parts = sorted(record["archive_parts"], key=lambda part: part["start"])
+                archived = b"".join(gzip.decompress(self.store.path("projects", self.project, "sessions", part["archive"]).read_bytes()) for part in parts)
+                self.assertEqual(archived, original)
+                self.assertEqual(session.path.read_bytes(), original)
+
     def test_capture_cannot_resolve_an_unselected_question_in_a_bound_memory(self):
         for agent in ("codex", "claude"):
             with self.subTest(agent=agent):

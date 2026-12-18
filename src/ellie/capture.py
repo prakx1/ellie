@@ -16,6 +16,7 @@ import uuid
 
 from .agents import Discovery, Session, adapter, timestamp
 from .capture_scope import capture_context, capture_item_ids
+from .checkpoints import read_checkpoint, verify_checkpoint
 from .extract import checkpoint_budget, extract, target_memory, validate_capture
 from .model import normalized_title
 from .paths import project_id
@@ -55,16 +56,19 @@ def discover_project(store, project: str, *, agent: str | None = None, since: da
 def _source_checkpoint(session: Session, record: dict) -> dict:
     saved = record.get("source_checkpoints", {}).get(session.history_id)
     if saved is not None:
-        return saved
+        return {**saved, "archive": saved.get("archive", record.get("archive")
+                if record.get("source_history_id") == session.history_id else None)}
     if record.get("source_history_id") == session.history_id:
         return {"version": record.get("source_version"), "capture": record.get("capture"),
-                "ancestry": record.get("ancestry", [])}
+                "ancestry": record.get("ancestry", []), "fragment": record.get("source_fragment"),
+                "archive": record.get("archive")}
     return {}
 
 
 def captured(session: Session, registry: dict) -> bool:
     checkpoint = _source_checkpoint(session, registry.get(session.id, {}))
-    return checkpoint.get("capture") in {"done", "skipped"} and checkpoint.get("version") == session.version
+    return (checkpoint.get("capture") in {"done", "skipped"}
+            and not checkpoint.get("fragment") and checkpoint.get("version") == session.version)
 
 
 def _checkpoint_offset(session: Session, record: dict) -> int:
@@ -331,17 +335,25 @@ def process_job(store, run_id: str) -> dict:
                 config = capture_context(store, project, {**DEFAULTS, **store.read_local("config"),
                           "context_conversations": job.get("context_conversations"),
                           "bound_memories": job.get("bound_memories"), "current_session": session.id})
-                transcript, offset = None, None
+                transcript, offset, fragment = None, None, None
                 if job.get("incremental"):
                     offset = _checkpoint_offset(session, registry.get(session.id, {}))
                     prefix = f"Conversation {session.id}; new activity from source byte {offset}.\n"
                     budget = checkpoint_budget(store, project, job.get("memories", []), config, prefix)
-                    transcript, end = read_chunk(session.path, offset, upto=version[1], max_bytes=budget)
-                    version = [version[0], end]
-                    transcript = prefix + transcript
+                    chunk = read_checkpoint(session.path, offset, upto=version[1], max_bytes=budget,
+                        fragment=_source_checkpoint(session, registry.get(session.id, {})).get("fragment"))
+                    version = [version[0], chunk.end]
+                    fragment = chunk.fragment
+                    transcript = prefix + chunk.text
                 store.ensure_project(project)
                 store.update_sessions(project, lambda data: data.setdefault(session.id, {}).update({"capture": "running", "agent": session.agent}))
-                archive, ancestry, parents = _archives(store, project, session, enabled=policy(store, project)["archives"] != "off", primary_size=version[1], start_byte=offset)
+                archives_enabled = policy(store, project)["archives"] != "off"
+                archive_written = offset is None or version[1] > offset
+                if archive_written:
+                    archive, ancestry, parents = _archives(store, project, session, enabled=archives_enabled, primary_size=version[1], start_byte=offset)
+                else:
+                    archive = _source_checkpoint(session, registry.get(session.id, {})).get("archive") if archives_enabled else None
+                    ancestry, parents = _source_checkpoint(session, registry.get(session.id, {})).get("ancestry", []), []
                 if offset:
                     ancestry = _source_checkpoint(session, registry.get(session.id, {})).get("ancestry", [])
                 store.update_sessions(project, lambda data: data[session.id].update({"archive": archive, "ancestry": ancestry}))
@@ -360,6 +372,8 @@ def process_job(store, run_id: str) -> dict:
                             pieces.append(piece)
                         transcript = "\n".join(pieces)
                     value = extract(session, store, project, job.get("memories", []), config, transcript=transcript)
+                    if job.get("incremental"):
+                        verify_checkpoint(session.path, chunk)
                     if store.resolve_project(session.cwd)[0] != project:
                         raise ValueError("project identity changed during capture; retry from the current project")
                     # Fetch live handoff markers again after the model returns.
@@ -378,13 +392,14 @@ def process_job(store, run_id: str) -> dict:
                         "launched_by": job.get("launched_by", "ellie"), "capture": status,
                         "items": list(dict.fromkeys([*previous.get("items", []), *ids])),
                         "archive": archive, "ancestry": ancestry, "source_version": version,
-                        "source_history_id": session.history_id,
+                        "source_history_id": session.history_id, "source_fragment": fragment,
                         "title": previous.get("title") or _line(session.first_user_message)[:140],
                         "last_capture": now(), "filtered_archive": True}
                     data[session.id].pop("error", None)
                     data[session.id].setdefault("source_checkpoints", {})[session.history_id] = {
-                        "version": version, "capture": status, "ancestry": ancestry}
-                    if job.get("incremental") and archive:
+                        "version": version, "capture": status, "ancestry": ancestry, "fragment": fragment,
+                        "archive": archive}
+                    if offset is not None and archive and archive_written:
                         parts = data[session.id].setdefault("archive_parts", [])
                         if not any(part["archive"] == archive for part in parts):
                             parts.append({"archive": archive, "start": offset, "end": version[1]})
@@ -396,7 +411,8 @@ def process_job(store, run_id: str) -> dict:
                 summary = _summary(store, project, target, ids)
                 if status == "done":
                     store.update_local("state", lambda data: data.setdefault("capture_summaries", {}).setdefault(project, []).append(summary))
-                more = not store.finish_pending(run_id, generation, keep=bool(job.get("incremental") and session.version != version))
+                more = not store.finish_pending(run_id, generation,
+                    keep=fragment is not None or offset is not None and session.version != version)
                 return {"capture": status, "session_id": session.id, "items": ids, "summary": summary, "more": more}
         except TimeoutError:
             return {"capture": "running", "run_id": run_id}

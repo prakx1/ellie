@@ -234,7 +234,7 @@ def dispatch(service, options, agent_args):
         context = render_briefing(service, project, selection)
         print(json.dumps({"project": project, "memories": selection.memories, "ids": selection.ids, "briefing": context}, ensure_ascii=False) if options.json else context)
     elif command == "capture":
-        from .capture import plan_jobs, process_job, start_background
+        from .capture import drain_job, plan_jobs, start_background
         jobs, errors = plan_jobs(service.store, project, since=options.since, session_id=options.session)
         failed = bool(errors)
         for error in errors:
@@ -248,7 +248,7 @@ def dispatch(service, options, agent_args):
             else:
                 service.store.write_pending(job["run_id"], job)
             if options.wait:
-                result = process_job(service.store, job["run_id"])
+                result = drain_job(service.store, job["run_id"])
                 if result["capture"] == "failed":
                     print("ellie: " + result["error"], file=sys.stderr)
                     failed = True

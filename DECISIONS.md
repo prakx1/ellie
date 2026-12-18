@@ -1,5 +1,37 @@
 # Decisions
 
+## Resumable oversized capture records (0.4.4, 2026-12-18)
+
+- Preserve complete-record batching for ordinary transcript rows. When one
+  projected row exceeds the available CLI input budget, send consecutive JSON
+  fragment envelopes with source identity, character ranges and a final marker.
+  Each envelope fits the same whole-input budget, including context and schema
+  retry space. Guidance identifies fragments as incomplete historical data.
+- Apply privacy filtering and the existing media/duplicate projection to the
+  complete row before splitting it. Split at Unicode character boundaries and
+  account for JSON escaping in the actual UTF-8 envelope size. Concatenating
+  fragment text exactly reconstructs the projected row; ordinary text is not
+  summarized, truncated or skipped by the chunker.
+- Keep the raw byte cursor at the last completed JSONL boundary until every
+  piece of a large row succeeds. Persist a character continuation, source and
+  projection hashes in the physical source's checkpoint. This metadata contains
+  no transcript text. Old checkpoints without a continuation remain valid.
+  Failed attempts retain the previous successful piece, including after restart.
+- Validate source identity on resume and recheck a fragment's source bytes after
+  extraction, before merging or acknowledging progress. Changed rows or invalid
+  continuation state stop with an explicit error. Appending later rows remains
+  valid. Project, binding, exclusion and pause checks still apply between pieces.
+- Write archive ranges only for completed raw records, retaining each physical
+  source's own last archive while a row is unfinished. Archives reconstruct the
+  original source with the existing privacy filtering; fragment envelopes are
+  model input only. Keep the Store interface unchanged.
+- Have `capture --wait` use the existing worker drain loop so an acquired queued
+  job processes its remaining pieces. Extra pieces consume extra CLI calls.
+  This replaces the earlier intentional oversized-record failure in the 0.3.7
+  and lifecycle-hook decisions below. Nonincremental native forks, separate
+  cross-agent size limits, and unavailable transcripts retain their existing
+  behavior; this change does not replay the owner's private capture queue.
+
 ## Searchable numbered message export (0.4.3, 2026-12-15)
 
 - Extend the existing read-only message viewer with an explicit CLI catalog and

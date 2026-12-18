@@ -1,5 +1,41 @@
 # Handoff
 
+## Resumable large-record capture (0.4.4, 2026-12-18)
+
+Fixed the reproduced Codex and Claude automatic-capture stall caused by one
+projected JSONL row exceeding the model input budget. New checkpoints.py keeps
+ordinary batches intact and splits oversized projected rows into bounded JSON
+fragment envelopes. Redaction precedes splitting. Unicode/escaping are budgeted
+in actual UTF-8 bytes, and fragment text reconstructs the entire projected row.
+
+Physical source checkpoints now optionally hold a text continuation and source/
+projection hashes, without persisting another transcript copy. Raw byte cursors
+and archive spans advance only after a full row succeeds. Retry/restart resumes
+the last committed piece; append-only growth is accepted. Branches keep separate
+progress and archive references. Changed source rows are rejected on resume and
+after extraction, before merging or acknowledging a piece. Privacy controls,
+binding checks and existing schema retry still apply.
+
+`ellie capture --wait` now uses the worker drain loop to process the acquired
+job's remaining chunks. Old oversized-record failures can retry without a
+registry migration. Source tests reproduce the old failure, then verify success
+for both agents, exact archives/source preservation, complete Unicode content,
+restart after a failed piece, appended turns, branch isolation, pause/exclusion,
+concurrent source changes and the old-registry retry path.
+
+Verification: all 199 unittest checks pass on Python 3.14 (124.265s) and 3.10
+(151.816s). Eight focused checks pass from a clean installed Python 3.10 wheel
+(17.431s), with PYTHONPATH removed; the subsequent legacy-registry CLI scenario
+also passes on source 3.14 and the installed 3.10 wheel. The wheel reports zero
+runtime dependencies. All development roots, native histories and models were
+temporary/synthetic. The owner's installed tool and private queue were not
+upgraded or replayed. See QA_REPORT.md for a transient 3.10 cleanup warning.
+
+Next: isolated authenticated Codex/Claude/provider and picker verification,
+benchmark readiness and usage accounting. Per-record projection still parses a
+whole JSONL row in memory. Oversized memory context, nonincremental cross-agent
+limits and unavailable source files retain their existing behavior.
+
 ## Prompt-export sample images (2026-12-16)
 
 Added a dedicated README section for extracting prompts, a terminal illustration

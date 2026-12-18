@@ -1,5 +1,44 @@
 # Ellie verification
 
+## 0.4.4 resumable large-record capture — 2026-12-18
+
+Reproduced both Codex and Claude incremental captures failing with
+`one transcript record exceeds the automatic checkpoint limit` on a single
+large ordinary text row. Separately reproduced `capture --wait` returning with
+unprocessed pieces. Both regressions pass after bounded continuation and drain
+handling, including a simulated pre-upgrade failed job with old registry fields.
+
+- All 199 unittest checks pass on Python 3.14 (124.265s) and Python 3.10
+  (151.816s). Focused capture/checkpoint/hook coverage passed 63 checks before
+  the final archive bookkeeping change; the full suites include that change.
+- Fragment reconstruction retains every projected Unicode character and JSON
+  escape. Privacy filtering runs before splitting, so private text/credentials
+  cannot leak across a fragment boundary. Complete raw archive spans reconstruct
+  both agents' source files byte-for-byte in the unfiltered synthetic case.
+- Failed validation keeps the previous successful character cursor. A fresh
+  worker resumes that exact piece and captures later appended rows. Physical
+  Codex branches retain independent hashes, offsets and archive references.
+  Pause/exclusion stops model invocation without losing progress.
+- An unfinished row changed during a gated model call fails before merge or
+  checkpoint advancement. Changed projections, invalid cursors, insufficient
+  fragment budgets and incomplete JSONL boundaries are rejected explicitly.
+- A wheel built from a temporary source copy installs on Python 3.10 with no
+  runtime dependencies. With PYTHONPATH removed, all eight new focused checks
+  pass (17.431s). The strengthened legacy-registry CLI retry also passes from
+  the installed wheel and source Python 3.14.
+
+The 3.10 full run emitted subprocess ResourceWarnings in a failed-capture path;
+the focused timeout/unsupported-flag test passed again under tracemalloc with
+ResourceWarnings enabled and no warning. This observation was not reproduced;
+no remaining fixture process was found. Keep it as a cleanup follow-up if it
+recurs. Functional assertions passed in both full runs.
+
+Tests use isolated HOME/CODEX_HOME/ELLIE_HOME/Claude/XDG roots and fake model
+processes. This does not certify authenticated provider extraction quality.
+The source projection still materializes one raw JSONL row in memory. Existing
+memory-context, nonincremental cross-agent and message-export read limits remain.
+The real private capture queue was not replayed during this development pass.
+
 ## 0.4.3 searchable numbered user messages — 2026-12-15
 
 - All 191 unittest checks pass on Python 3.14 (174.808s) and Python 3.10
@@ -421,8 +460,8 @@ The provider configuration is described in the
 - A public PyPI release was not performed. Installation from this repository
   or a local wheel passes; v1 acceptance criterion 1's public-package clause
   remains open.
-- Existing limits remain: missing legacy historical versions cannot be
-  reconstructed, and a single transcript record above the checkpoint size
-  limit remains pending with an explicit error.
+- Missing legacy historical versions cannot be reconstructed. The oversized
+  incremental-record limit recorded by this earlier audit is addressed by the
+  0.4.4 continuation work above.
 
 Restart existing agents and a running UI server to load the updated code.

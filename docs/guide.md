@@ -555,10 +555,24 @@ or partially written JSONL is reported; the job remains available for retry.
 For text extraction, embedded images, encrypted reasoning and internal replay
 metadata become placeholders; exact derived command duplicates are removed.
 Message history and ordinary text/code are retained. Filtered archives keep the
-original data when archiving is enabled. If one record's remaining text exceeds
-the available model budget, it stays pending with a clear error and is not
-silently skipped. A queued large history can need several checkpoints before
-its saved progress catches up to the latest turn.
+original data when archiving is enabled.
+
+Automatic checkpoints handle a single oversized text record by sending it in
+resumable pieces. The whole record is privacy-filtered before splitting, and
+each piece fits the remaining CLI input budget. Successful progress is saved
+per physical source, so a failed attempt or restarted worker resumes from its
+last successful piece. Ordinary text is retained in order; the file cursor only
+passes that record after all its pieces succeed. Archives contain complete raw
+records with the usual privacy filtering.
+
+A large history can take several CLI calls before capture catches up, consuming
+your plan's normal usage. Run `ellie capture --wait` in the project to retry and
+drain an available queued job; if another worker already owns it, that worker
+continues processing. Pausing or excluding the conversation stops further pieces.
+If an unfinished source record changes or ends mid-write, Ellie retains the job
+and reports an error instead of guessing a continuation. Memory-context and
+nonincremental cross-agent limits still apply. This capture behavior is separate
+from the message viewer's export read limits.
 
 ## Privacy and save status
 

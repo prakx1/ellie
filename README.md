@@ -225,7 +225,9 @@ Use `ellie ui --port 0` if the default port is busy.
    content through your CLI using isolated, read-only extraction settings.
 3. **Keep structured memory.** Ellie validates the output, deduplicates items,
    links them to their source, and preserves decisions, results, findings,
-   questions, and handoff state in Markdown outside the repo.
+   questions, and handoff state in Markdown outside the repo. Oversized
+   transcript records use resumable pieces so capture can progress through long
+   messages; failed pieces resume from the last saved checkpoint.
 4. **Bring it into the next session.** Choose a workstream or specific source
    conversations through chat, the launcher, or a command copied from the UI.
 
