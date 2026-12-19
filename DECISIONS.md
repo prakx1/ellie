@@ -1,5 +1,25 @@
 # Decisions
 
+## Light workspace refresh (0.5.0, 2026-12-19)
+
+- Follow the owner's chosen direction: a lighter workspace with warm green
+  accents. Use system fonts, packaged CSS and existing DOM rendering; add no
+  frontend build, remote assets, or runtime dependencies.
+- Keep the existing Store, HTTP routes, capture behavior and conversation scope
+  rules. Sidebar project search only filters navigation. Summary counts retain
+  their project/conversation/archive meaning; workstream and type filters apply
+  to the item list. Empty and failed-capture notices stay explicit.
+- Make conversation cards useful at a glance: topic coverage, agent, saved-item
+  count, current state and next steps; put IDs/workstreams behind details.
+  Number message cards continuously across pages and preserve full-history copy
+  and export behavior. Center detail dialogs and retain Escape/focus return.
+- Provide keyboard tabs, visible focus, a skip link, reduced motion and mobile
+  layouts. Check with synthetic sessions and an isolated Chrome profile. An
+  optional Playwright unittest is a development check, not an Ellie dependency.
+- Refresh public screenshots using only fictional demo projects. The owner
+  deferred live provider verification, usage accounting and benchmarking;
+  this UI milestone does not resume those tasks or change private installations.
+
 ## Resumable oversized capture records (0.4.4, 2026-12-18)
 
 - Preserve complete-record batching for ordinary transcript rows. When one

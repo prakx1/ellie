@@ -222,13 +222,20 @@ without the dashboard open.
 
 To browse saved knowledge:
 
-1. Pick a project in the sidebar.
+1. Pick a project in the sidebar. **Find a project** filters the list without
+   changing your current project or its counts.
 2. Use **Overview** for goals, current state, and next steps.
 3. Use **All memories**, search, and the workstream/type filters to find items.
    Click a card for its full fields and conversation source. Enable **Archived**
    to include archived workstreams.
 4. Use **Activity** for saved logs and capture records.
 5. Use **Conversations** to choose historical context for your next task.
+
+The workspace adapts to smaller screens, with a horizontally scrollable project
+list on phones. Focus a view tab and use Left/Right, Home, or End to switch views.
+Use Cmd-K (Ctrl-K on other keyboards) to focus memory search. Dialogs close with
+Escape and return focus to the button that opened them. Message cards show
+continuous prompt numbers across pages.
 
 Open **Conversations** to see which chat produced each item. Select one or more
 conversations and choose **Use selected conversations**, or **Use only this
@@ -693,6 +700,16 @@ env HOME="$ellie_test_root/home" CODEX_HOME="$ellie_test_root/codex" \
   XDG_DATA_HOME="$ellie_test_root/data" PYTHONPATH=src:. \
   python3.10 -m unittest discover -v
 ```
+
+An optional real-browser regression uses a separately installed Playwright and
+Node as development tools. Within the same isolated environment, set
+`ELLIE_PLAYWRIGHT_MODULE` to an absolute path to the installed `playwright` module
+and optionally `ELLIE_BROWSER_EXECUTABLE` to a Chrome/Chromium executable, then run
+`python -m unittest tests.test_ui.UITests.test_browser_navigation_counts_and_prompt_copy -v`.
+The test creates a temporary browser profile and synthetic sessions, verifies
+navigation, scoped counts, copying all messages, focus, and responsive layouts,
+and asserts that memory and session bytes stay unchanged. It skips when the
+module path is unset; these tools are not Ellie runtime dependencies.
 
 The suite is also run on Python 3.14 and 3.15. Runtime imports use only the standard
 library. The backend is behind a Store protocol so a future cloud backend can

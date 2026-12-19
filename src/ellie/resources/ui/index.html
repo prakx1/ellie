@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#192b2b">
+  <meta name="theme-color" content="#f7f9f5">
   <meta name="description" content="Your projects, remembered. A local view of Ellie's project memory.">
   <title>Ellie · Project memory</title>
   <link rel="icon" href="data:,">
@@ -12,41 +12,49 @@
   <script src="/assets/history.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to project memory</a>
   <aside class="sidebar" aria-label="Project navigation">
-    <a class="brand" href="/" aria-label="Ellie home"><span class="elephant">🐘</span><span>ellie<span class="brand-dot">.</span></span></a>
-    <p class="tagline">Good work deserves<br>to be remembered.</p>
-    <div class="sidebar-heading">YOUR PROJECTS <span id="project-count">0</span></div>
+    <a class="brand" href="/" aria-label="Ellie home"><span class="elephant" aria-hidden="true">🐘</span><span>ellie<span class="brand-dot">.</span></span><span class="brand-label">WORKSPACE</span></a>
+    <p class="tagline">A little memory.<br>A better place to pick up.</p>
+    <div class="sidebar-heading">PROJECTS <span id="project-count">0</span></div>
+    <label class="project-search"><span aria-hidden="true">⌕</span><input id="project-search" name="project-search" type="search" maxlength="200" placeholder="Find a project…" aria-label="Find a project" autocomplete="off"></label>
     <nav id="projects" aria-label="Projects"></nav>
-    <div class="sidebar-footer"><span class="live-dot"></span> Local memory<br><span class="privacy-note">On your machine. In your control.</span></div>
+    <p id="project-empty" class="project-empty" hidden>No projects match this search.</p>
+    <div class="sidebar-footer"><span class="local-symbol" aria-hidden="true">⌂</span><div><strong>Made to stay local</strong><span class="privacy-note">Your memory lives on this device.</span></div></div>
   </aside>
-  <main>
-    <header class="topbar"><span class="breadcrumb">WORKSPACE <span>/</span> PROJECT MEMORY</span><span class="local-badge"><span class="live-dot"></span> LOCAL ONLY</span></header>
+  <main id="main-content" tabindex="-1">
+    <header class="topbar"><span class="breadcrumb">Workspace <span>/</span> <strong>Project memory</strong></span><span class="local-badge"><span class="live-dot" aria-hidden="true"></span> On this device</span></header>
     <div class="page">
-      <div class="title-row"><div><p class="eyebrow">A LITTLE CONTEXT GOES A LONG WAY</p><h1 id="project-title">Your projects, remembered.</h1><p id="project-path" class="muted">A home for what you learned along the way.</p></div><button id="refresh" class="refresh-button" title="Refresh saved memory">↻ <span>Refresh</span></button></div>
+      <div class="title-row"><div><p class="eyebrow">YOUR PROJECT, IN CONTEXT</p><h1 id="project-title">Your projects, remembered.</h1><p id="project-path" class="muted">A home for what you learned along the way.</p></div><button id="refresh" class="refresh-button" aria-label="Refresh saved memory"><span class="refresh-icon" aria-hidden="true">↻</span><span>Refresh</span></button></div>
       <div id="error" class="error" role="alert" hidden></div>
+      <div id="loading" class="loading-state" role="status"><span class="loading-dot" aria-hidden="true"></span>Loading your workspace…</div>
       <div id="empty" class="empty" hidden><span class="empty-elephant">🐘</span><h2>A fresh start.</h2><p>Ellie will remember your decisions, discoveries, and next steps here.</p><p>In your project, ask Codex or Claude:</p><blockquote>Use Ellie to create and load a workstream for this task. Save important decisions, results, and findings as we work.</blockquote><p class="muted">Already have sessions? Run <code>ellie backfill</code> in your project to review them.</p></div>
       <div id="workspace" hidden>
         <p id="stats-scope" class="stats-scope"></p>
         <section class="stats" aria-label="Memory summary" id="stats"></section>
         <p id="stats-empty" class="stats-empty" role="status" hidden></p>
         <div id="capture-health" class="capture-health" role="status"></div>
-        <div class="content-heading"><div class="tabs" role="tablist" aria-label="Memory view"><button role="tab" data-view="overview" aria-selected="true">Overview</button><button role="tab" data-view="items" aria-selected="false">All memories</button><button role="tab" data-view="conversations" aria-selected="false">Conversations</button><button role="tab" data-view="timeline" aria-selected="false">Activity</button></div><span class="saved-note" id="saved-note"></span></div>
-        <div class="source-scope"><span id="source-scope-text">All project history</span><button id="choose-conversations">Choose conversations</button><button id="clear-conversations" hidden>Use all history</button></div>
+        <div class="content-heading"><div class="tabs" role="tablist" aria-label="Memory view"><button id="view-overview" role="tab" data-view="overview" aria-controls="view-panel" aria-selected="true">Overview</button><button id="view-items" role="tab" data-view="items" aria-controls="view-panel" aria-selected="false" tabindex="-1">All memories</button><button id="view-conversations" role="tab" data-view="conversations" aria-controls="view-panel" aria-selected="false" tabindex="-1">Conversations</button><button id="view-timeline" role="tab" data-view="timeline" aria-controls="view-panel" aria-selected="false" tabindex="-1">Activity</button></div><span class="saved-note" id="saved-note"></span></div>
+        <div id="view-panel" role="tabpanel" aria-labelledby="view-overview">
+        <div class="source-scope"><span class="scope-symbol" aria-hidden="true">◎</span><span id="source-scope-text">All project history</span><button id="choose-conversations">Choose conversations <span aria-hidden="true">→</span></button><button id="clear-conversations" hidden>Use all history</button></div>
         <section id="conversation-controls" class="conversation-controls" hidden aria-label="Choose conversation context">
-          <p>Select the conversations to use for your next task. Other conversations and global summaries will be excluded.</p>
+          <div class="selection-heading"><div><p class="eyebrow">BRING THE RIGHT CONTEXT</p><h2>A fresh start, with a head start.</h2></div><span class="selection-symbol" aria-hidden="true">↗</span></div>
+          <p>Select the conversations to bring into your next task.</p>
           <div class="conversation-actions"><button id="apply-conversations">Use selected conversations</button><button id="fresh-context">Start with no past history</button></div>
-          <div class="launch-fields"><label>Agent <select id="launch-agent"><option value="codex">Codex</option><option value="claude">Claude</option></select></label><label>New workstream <input id="launch-memory" value="next-task" maxlength="100" spellcheck="false"></label></div>
+          <div class="launch-fields"><label>Agent <select id="launch-agent" name="launch-agent"><option value="codex">Codex</option><option value="claude">Claude</option></select></label><label>New workstream <input id="launch-memory" name="launch-memory" value="next-task" maxlength="100" spellcheck="false" autocomplete="off"></label></div>
           <div class="launch-command"><code id="launch-command"></code><button id="copy-launch">Copy startup command</button></div><span id="launch-copy-status" role="status"></span>
-          <p class="muted">Run the command in this project's terminal. This page never launches agents or changes memory.</p>
+          <p class="muted">Copy this command into your project's terminal to start with this context.</p>
         </section>
-        <div class="toolbar"><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" maxlength="1000" placeholder="Search what you know…" aria-label="Search memory"><kbd>⌘ K</kbd></label><label class="select-label"><span class="sr-only">Workstream</span><select id="memory-filter" aria-label="Workstream"><option value="">All workstreams</option></select></label><label class="archive-label"><input type="checkbox" id="archived"> Archived</label></div>
+        <div class="toolbar"><label class="search"><span aria-hidden="true">⌕</span><input id="search" name="memory-search" type="search" maxlength="1000" placeholder="Search what you know…" aria-label="Search memory" autocomplete="off"><kbd>⌘ K</kbd></label><label class="select-label"><span class="sr-only">Workstream</span><select id="memory-filter" name="memory-filter" aria-label="Workstream"><option value="">All workstreams</option></select></label><label class="archive-label"><input type="checkbox" id="archived" name="archived"> Archived</label></div>
         <div id="filters" class="filters" aria-label="Filter memory type"></div>
+        <div id="context-heading" class="section-heading context-heading" hidden><h2>Work in progress</h2><span id="context-memory" class="workstream-label"></span></div>
         <section id="context" class="context-grid" aria-label="Workstream context"></section>
         <div class="section-heading"><h2 id="list-title">Recently remembered</h2><span id="result-count" class="muted" aria-live="polite"></span></div>
         <div id="items" class="item-grid"></div>
         <section id="activity" hidden aria-label="Activity"></section>
         <section id="conversation-list" hidden aria-label="Project conversations"></section>
         <p id="no-results" class="no-results" hidden>No matching memories. Try another search or filter.</p>
+        </div>
         <footer class="page-footer"><span>Small memories. Better continuity.</span><span>Saved by your agents · Viewed by you</span></footer>
       </div>
     </div>
@@ -58,7 +66,7 @@
     <p id="history-source" class="history-meta" role="status"></p>
     <p id="history-notice" class="history-meta"></p>
     <div id="history-warnings" class="history-warnings" role="status"></div>
-    <label id="history-branch-label" class="history-branch" hidden>History branch <select id="history-branch"></select></label>
+    <label id="history-branch-label" class="history-branch" hidden>History branch <select id="history-branch" name="history-branch"></select></label>
     <div id="history-exports" class="history-actions" hidden><button id="copy-history">Copy all messages</button><a id="export-history-text">Export numbered text</a><a id="export-history-json">Export JSON</a><span id="history-copy-status" role="status"></span></div>
     <ol id="history-messages" class="history-messages" aria-label="Your messages in conversation order"></ol>
     <div class="history-pagination"><button id="history-previous" disabled>← Previous</button><span id="history-page" role="status"></span><button id="history-next" disabled>Next →</button></div>

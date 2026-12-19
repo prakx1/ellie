@@ -2,10 +2,13 @@ import http.client
 import json
 import os
 import selectors
+import shutil
 import signal
 import subprocess
 import sys
 import threading
+import unittest
+from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import urlopen
@@ -16,6 +19,32 @@ from tests.support import IsolatedTest
 
 
 class UITests(IsolatedTest):
+    @unittest.skipUnless(os.environ.get("ELLIE_PLAYWRIGHT_MODULE"), "Set ELLIE_PLAYWRIGHT_MODULE for optional browser checks")
+    def test_browser_navigation_counts_and_prompt_copy(self):
+        from tests.fake_agents import write_session
+        if not shutil.which("node"):
+            self.skipTest("Node is not installed")
+        self.checkout = self.root / "checkout"
+        self.checkout.mkdir()
+        self.memory()
+        self.store.link(self.checkout, self.project)
+        session = write_session(self, count=55)
+        self.store.write_sessions(self.project, {session.id: {"agent": "codex", "capture": "done"}})
+        self.store.add_item(self.project, "work", "D", "Primary route", {"status": "active", "chosen": "Simple", "why": "Test fixture"}, session=session.id)
+        self.store.add_item(self.project, "work", "R", "Primary route result", {"outcome": "worked", "what": "Verified"}, session=session.id)
+        self.store.add_item(self.project, "work", "Q", "Other conversation only", {"status": "open"}, session="other-chat")
+        self.store.create_memory("local/other", "work")
+        self.store.add_item("local/other", "work", "N", "Other project", {})
+        server = self.server()
+        server.project = self.project
+        protected = [*self.store.root.rglob("*.md"), *self.store.root.rglob("index.json"), session.path]
+        before = {path: path.read_bytes() for path in protected}
+        fixture = {"url": self.url, "profile": str(self.root / "browser-profile")}
+        result = subprocess.run(["node", str(Path(__file__).with_name("browser_ui.cjs")), json.dumps(fixture)],
+                                cwd=self.root, env=os.environ.copy(), capture_output=True, text=True, timeout=90)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(before, {path: path.read_bytes() for path in protected})
+
     def test_default_project_has_saved_items_and_explicit_empty_project_stays_empty(self):
         empty = "aaa.example/empty"
         self.store.create_memory(empty, "work")

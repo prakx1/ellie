@@ -1,5 +1,31 @@
 # Handoff
 
+## Light workspace refresh (0.5.0, 2026-12-19)
+
+Implemented the owner's light workspace direction with warm green accents,
+searchable project navigation, clearer summary cards, compact capture health,
+goal/state/next-step cards and refined memory/conversation layouts. Conversation
+cards show coverage, current state and next steps; technical IDs expand on
+demand. Message cards have continuous prompt numbers. Keyboard tabs, visible
+focus, a skip link, reduced motion and mobile layouts are supported.
+
+Existing APIs, capture, counts, filters, selected-source restrictions and
+read-only behavior are preserved. README/guide and all four dashboard images
+show the new UI using fictional demo projects. No runtime dependency was added.
+
+Verification: 200 tests pass on Python 3.14 (125.855s, including real-browser
+regression); Python 3.10 discovers 200 with 199 passing and the optional browser
+test skipped (149.701s). All 14 UI tests then pass against a clean installed
+Python 3.10 wheel (9.484s), including that browser test. Ten additional browser
+scenarios and empty/error/retry/failed-capture states pass; widths 320–1440px and
+eight-digit counts were checked. All homes, stores, sessions and browser profiles
+are temporary/synthetic. The owner's installed Ellie was not upgraded/restarted.
+
+Next: owner can reinstall from this checkout and restart `ellie ui` to use the
+refresh. Live provider verification, usage accounting and benchmarking remain
+deferred at the owner's request. Prior large-row memory limits and other
+non-UI follow-ups below remain open; this milestone makes no new capture claim.
+
 ## Resumable large-record capture (0.4.4, 2026-12-18)
 
 Fixed the reproduced Codex and Claude automatic-capture stall caused by one

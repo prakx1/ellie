@@ -59,6 +59,7 @@ function showError(error) {
 async function refresh(project = state.project) {
   const request = ++snapshotRequest;
   $("#refresh").disabled = true;
+  $("#refresh").setAttribute("aria-busy", "true");
   try {
     const switching = project !== state.project;
     const scope = !switching && state.conversations !== null ? {scope: "selected", conversation: state.conversations} : {};
@@ -77,7 +78,13 @@ async function refresh(project = state.project) {
     render();
     if (state.query) await search();
   } catch (error) { if (request === snapshotRequest) showError(error); }
-  finally { if (request === snapshotRequest) $("#refresh").disabled = false; }
+  finally {
+    if (request === snapshotRequest) {
+      $("#refresh").disabled = false;
+      $("#refresh").removeAttribute("aria-busy");
+      $("#loading").hidden = true;
+    }
+  }
 }
 async function search() {
   const request = ++searchRequest;
@@ -93,10 +100,14 @@ async function search() {
     renderContent();
   } catch (error) { if (request === searchRequest) showError(error); }
 }
-function render() {
+function renderProjects() {
   const data = state.data;
+  if (!data) return;
   $("#project-count").textContent = numberFormatter.format(data.projects.length);
-  $("#projects").replaceChildren(...data.projects.map(project => {
+  const query = $("#project-search").value.trim().toLocaleLowerCase();
+  const projects = data.projects.filter(project => (project.name + " " + project.id).toLocaleLowerCase().includes(query));
+  $("#project-empty").hidden = projects.length > 0 || !query;
+  $("#projects").replaceChildren(...projects.map(project => {
     const node = button("", "project-button" + (project.id === state.project ? " active" : ""), () => refresh(project.id));
     node.setAttribute("aria-current", project.id === state.project ? "page" : "false");
     node.title = project.id;
@@ -106,6 +117,10 @@ function render() {
     node.append(copy, el("span", "project-total", numberFormatter.format(project.items)));
     return node;
   }));
+}
+function render() {
+  const data = state.data;
+  renderProjects();
   const active = data.projects.find(project => project.id === state.project);
   $("#project-title").textContent = active?.name || "Your projects, remembered.";
   $("#project-path").textContent = active?.id || "A home for what you learned along the way.";
@@ -131,7 +146,10 @@ function render() {
   $("#stats").replaceChildren(...cards.map(([label, count, subtitle, symbol]) => {
     const node = el("div", "stat"), top = el("div", "stat-top", label);
     top.append(el("span", "stat-symbol", symbol));
-    node.append(top, el("div", "stat-number", numberFormatter.format(count)), el("div", "stat-sub", subtitle));
+    const formatted = numberFormatter.format(count);
+    const length = formatted.length;
+    const number = el("div", "stat-number" + (length >= 12 ? " long-count" : length >= 7 ? " wide-count" : ""), formatted);
+    node.append(top, number, el("div", "stat-sub", subtitle));
     return node;
   }));
   const available = memories().filter(memory => state.archived || !memory.archived);
@@ -149,7 +167,12 @@ function renderContent() {
   if (!state.data?.project) return;
   const timeline = state.view === "timeline";
   const conversations = state.view === "conversations";
-  document.querySelectorAll("[data-view]").forEach(node => node.setAttribute("aria-selected", String(node.dataset.view === state.view)));
+  document.querySelectorAll("[data-view]").forEach(node => {
+    const active = node.dataset.view === state.view;
+    node.setAttribute("aria-selected", String(active));
+    node.tabIndex = active ? 0 : -1;
+  });
+  $("#view-panel").setAttribute("aria-labelledby", "view-" + state.view);
   $("#filters").hidden = timeline || conversations;
   $("#items").hidden = timeline || conversations;
   $("#activity").hidden = !timeline;
@@ -179,21 +202,24 @@ function renderContent() {
 function renderContext() {
   const node = $("#context");
   node.hidden = state.view !== "overview" || !!state.query;
+  $("#context-heading").hidden = node.hidden;
   if (node.hidden) return;
   const active = memories().filter(memory => !memory.archived && memory.name !== "project");
   const memory = memories().find(memory => memory.name === state.memory) || active.sort((a,b) => (b.meta.updated || "").localeCompare(a.meta.updated || ""))[0] || memories()[0];
-  if (!memory) { node.replaceChildren(); return; }
+  if (!memory) { node.replaceChildren(); $("#context-heading").hidden = true; return; }
+  $("#context-memory").textContent = memory.name === "project" ? "Shared project memory" : memory.name;
   const sections = memory.name === "project" ? ["Overview", "Conventions", "Next steps"] : ["Goal", "Current state", "Next steps"];
   node.replaceChildren(...sections.map(title => {
     const card = el("article", "context-card");
-    card.append(el("p", "eyebrow", title.toUpperCase() + " / " + (memory.name === "project" ? "SHARED" : memory.name.toUpperCase())),
+    card.append(el("p", "eyebrow", title.toUpperCase()),
       el("p", "context-text", memory.sections[title]?.trim() || "Nothing saved here yet."),
-      button("Open full memory ↗", "", () => openMemory(memory)));
+      button("View full memory →", "", () => openMemory(memory)));
     return card;
   }));
 }
 function itemCard(item) {
   const node = button("", "item-card", () => openItem(item));
+  node.setAttribute("aria-label", singular[item.type] + ": " + item.title);
   const top = el("div", "card-top");
   top.append(el("span", "type-badge type-" + item.type, singular[item.type].toUpperCase()), el("span", "item-id", item.id + " ↗"));
   const fields = item.fields;
@@ -295,21 +321,34 @@ function renderConversations() {
       updateLaunchCommand();
     });
     label.append(checkbox, el("span", "", record.title));
-    card.append(label, el("code", "conversation-id", record.id),
-      el("p", "muted", record.agent + " · " + shortDate(record.started) + " · " + record.items.length + " items · " + record.capture),
-      el("p", "muted", record.memories.join(", ") || "No workstream yet"));
-    if (record.description) card.append(el("p", "context-text", "Covers: " + record.description));
+    const meta = el("div", "conversation-meta");
+    const agent = record.agent === "claude-code" || record.agent === "claude" ? "Claude Code" : record.agent === "codex" ? "Codex" : record.agent;
+    meta.append(el("span", "agent-badge", agent), el("span", "", shortDate(record.started)),
+      el("span", "", numberFormatter.format(record.items.length) + " saved items"),
+      el("span", "item-status" + (record.capture === "failed" ? " failed" : ""), record.capture));
+    card.append(label, meta);
+    if (record.description) card.append(el("p", "context-text", record.description));
     if (record.topics?.length && !record.topics.every(topic => (record.description || "").includes(topic)))
       card.append(el("p", "context-text", "Topics: " + record.topics.join("; ")));
-    if (record.current_state) card.append(el("p", "context-text", "State: " + record.current_state));
-    if (record.next_steps) card.append(el("p", "context-text", "Next: " + record.next_steps));
+    if (record.current_state) {
+      const current = el("p", "context-text"); current.append(el("strong", "", "Current state"), document.createTextNode(record.current_state)); card.append(current);
+    }
+    if (record.next_steps) {
+      const next = el("div", "conversation-next"), copy = el("p", "context-text");
+      copy.append(el("strong", "", "Up next"), document.createTextNode(record.next_steps)); next.append(copy); card.append(next);
+    }
+    const details = el("details", "conversation-details");
+    details.append(el("summary", "", "Conversation details"), el("code", "conversation-id", record.id),
+      el("p", "", record.memories.join(", ") || "No workstream yet"));
+    card.append(details);
     if (!record.historical_versions) card.append(el("p", "legacy-note", "Older source: historical versions may be unavailable."));
     if (record.error) card.append(el("p", "error", record.error));
-    card.append(button("Use only this conversation ↗", "conversation-use", () => useConversations([record.id])));
-    const historyButton = button("Your messages ↗", "conversation-use", () => openHistory(record));
+    const actions = el("div", "conversation-card-actions");
+    actions.append(button("Use only this conversation →", "conversation-use", () => useConversations([record.id])));
+    const historyButton = button("Your messages →", "conversation-use", () => openHistory(record));
     historyButton.disabled = state.conversations !== null && !state.conversations.includes(record.id);
     if (historyButton.disabled) historyButton.title = "Choose this conversation as context to view its messages.";
-    card.append(historyButton);
+    actions.append(historyButton); card.append(actions);
     list.append(card);
   });
   $("#conversation-list").replaceChildren(list);
@@ -348,6 +387,7 @@ $("#copy-launch").addEventListener("click", async () => {
   catch { $("#launch-copy-status").textContent = "Select and copy the command above."; }
 });
 $("#refresh").addEventListener("click", () => refresh());
+$("#project-search").addEventListener("input", renderProjects);
 $("#memory-filter").addEventListener("change", event => {state.memory = event.target.value; renderContent();});
 $("#archived").addEventListener("change", event => {state.archived = event.target.checked; render();});
 $("#search").addEventListener("input", event => {
@@ -355,9 +395,17 @@ $("#search").addEventListener("input", event => {
   clearTimeout(searchTimer); searchTimer = setTimeout(search, 200);
 });
 document.querySelectorAll("[data-view]").forEach(node => node.addEventListener("click", () => {state.view = node.dataset.view; $("#no-results").textContent = "No matching memories. Try another search or filter."; renderContent();}));
+$(".tabs").addEventListener("keydown", event => {
+  const tabs = [...document.querySelectorAll("[data-view]")];
+  const current = tabs.indexOf(event.target);
+  if (current < 0 || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+  event.preventDefault();
+  const index = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
+    : (current + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+  tabs[index].click(); tabs[index].focus();
+});
 $("#close-detail").addEventListener("click", () => $("#detail").close());
 $("#detail").addEventListener("close", () => detailTrigger?.focus());
-$("#detail").addEventListener("click", event => {if (event.target === $("#detail") && event.clientX < $("#detail").getBoundingClientRect().left) $("#detail").close();});
 $("#copy-detail").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(detailText); $("#copy-status").textContent = "Copied"; }
   catch { $("#copy-status").textContent = "Select and copy the text above."; }

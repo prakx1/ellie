@@ -1,5 +1,35 @@
 # Ellie verification
 
+## 0.5.0 light workspace — 2026-12-19
+
+- Python 3.14: all 200 unittest checks pass (125.855s), including the new optional
+  browser regression. Python 3.10: 199 pass, one optional browser test skips
+  when Playwright is not configured (200 discovered, 149.701s).
+- A wheel built from a temporary source copy installs on Python 3.10 with zero
+  runtime dependencies. Its four UI assets match source bytes. With PYTHONPATH
+  unset, all 14 UI tests pass against the installed wheel (9.484s), including
+  the browser regression using a separate temporary Chrome profile.
+- Ten additional browser scenarios verify populated/empty counts, project
+  search and switching, ranked search/type filters, keyboard tabs, item details
+  and copying, selected-conversation isolation, launch commands, message
+  pagination and copying/exporting all 55 synthetic prompts. Escape returns
+  focus; reduced motion disables animation. No browser page errors occurred.
+- Responsive checks cover 1440, 1024, 768, 390, 360 and 320px, including
+  eight-digit summary values without clipping or page overflow. Separate checks
+  cover a failed-capture notice, an initial HTTP failure, retry recovery, no
+  projects, and rendering off-screen cards after scrolling and browser paint.
+  Desktop overview, conversation selection, details, prompts and mobile
+  screenshots were visually reviewed. This is not a full accessibility audit.
+- The browser unittest asserts memory, session registry and native transcript
+  bytes are unchanged. Existing HTTP tests retain origin/method/CSP and untrusted
+  content coverage. JavaScript syntax and Git whitespace checks pass.
+
+All fixture data and development HOME/CODEX_HOME/ELLIE_HOME/Claude/XDG/browser
+roots are temporary. Published images contain fictional demo projects only.
+No real-memory reads, model calls, private-queue replay or normal-profile changes
+are part of UI verification. Authenticated provider checks, usage accounting and
+benchmarking remain deferred by the owner.
+
 ## 0.4.4 resumable large-record capture — 2026-12-18
 
 Reproduced both Codex and Claude incremental captures failing with

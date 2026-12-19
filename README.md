@@ -22,7 +22,7 @@ exactly which past conversations to bring along.
 
 *Your project's goals, current state, next steps, and saved knowledge in one place.*
 
-All screenshots use fictional `demo-store` and `demo-api` projects with sample
+All screenshots use fictional demo projects (`demo-store`, `demo-api`, and `demo-empty`) with sample
 memory. Names, timestamps, and capture statuses are illustrative.
 
 ## Features
@@ -35,7 +35,7 @@ memory. Names, timestamps, and capture statuses are illustrative.
 | 🧵 **Parallel workstreams** | Keep separate goals, current state, and next steps for tasks running in different chats. |
 | 💡 **Decisions with reasons** | Keep alternatives, the chosen approach, tradeoffs, and why. Record failed attempts, findings, and open questions too. |
 | 🔎 **Search and task briefings** | Find saved decisions, results, findings, and questions, or assemble relevant context for your next task. |
-| 🖥️ **A local dashboard** | Browse projects, search memory, inspect source conversations, and see pending or failed captures in your browser. |
+| 🖥️ **A local dashboard** | A light workspace with searchable projects, clear summary counts, conversation previews, and capture health. |
 | 💬 **Your conversation messages** | Open a Codex or Claude conversation, read your messages in order, copy them, or export text/JSON directly from local session files. |
 | 📝 **Readable, editable storage** | Markdown is the source of truth. The search index is rebuildable, and memory lives outside your repository. |
 | 🔒 **Saving controls** | Pause saving, exclude a conversation, mark private text, or disable future transcript archives. |
@@ -153,7 +153,7 @@ or **Export numbered text**. Both include all available messages across pages.
 <details>
 <summary>See the sample conversation in the dashboard</summary>
 
-[![Ellie message viewer showing four fictional checkout prompts with Copy all messages, Export numbered text, and Export JSON controls](docs/images/conversation-prompts.png)](docs/images/conversation-prompts.png)
+[![Ellie message viewer showing numbered fictional checkout prompts with Copy all messages, Export numbered text, and Export JSON controls](docs/images/conversation-prompts.png)](docs/images/conversation-prompts.png)
 
 *A fictional `demo-store` conversation in the local dashboard.*
 
@@ -203,8 +203,13 @@ reasoning behind each saved item. Click either screenshot to view it at full siz
 
 | Choose your context | Keep the reasoning |
 | :---: | :---: |
-| [![Conversation selector with a fictional sign-in conversation selected and a startup command for a new workstream](docs/images/conversation-selection.png)](docs/images/conversation-selection.png) | [![Saved decision with retry alternatives, chosen approach, tradeoff, reasoning, and source conversation](docs/images/decision-detail.png)](docs/images/decision-detail.png) |
+| [![Conversation selector with a fictional checkout conversation selected and a startup command for a new workstream](docs/images/conversation-selection.png)](docs/images/conversation-selection.png) | [![Saved decision with retry alternatives, chosen approach, tradeoff, reasoning, and source conversation](docs/images/decision-detail.png)](docs/images/decision-detail.png) |
 | Select specific chats and copy a startup command for a new task. | Open a decision to see what was chosen, why, and where it came from. |
+
+The light workspace uses warm green accents, readable summary cards, and a
+searchable project sidebar. It adapts to phones and supports keyboard navigation
+between views. Conversation cards show what each chat covered, its current state,
+and what comes next. Prompts are numbered across pages for easier copying.
 
 The dashboard includes project switching, goals/state/next steps, ranked search,
 type and workstream filters, archived items, conversation history, and activity.

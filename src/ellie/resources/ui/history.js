@@ -63,7 +63,11 @@ async function loadHistory(offset = 0) {
         catch { $("#history-copy-status").textContent = "Select and copy the message text."; }
       });
       copy.setAttribute("aria-label", "Copy message " + (data.offset + index + 1));
-      header.append(el("span", "", stamp), copy);
+      const heading = el("div", "history-message-heading");
+      const timestamp = el("time", "", stamp);
+      if (message.timestamp && !Number.isNaN(date.getTime())) timestamp.dateTime = date.toISOString();
+      heading.append(el("span", "prompt-number", "Prompt " + numberFormatter.format(data.offset + index + 1)), timestamp);
+      header.append(heading, copy);
       row.append(header, el("pre", "history-message-text", message.text));
       return row;
     }));
