@@ -27,7 +27,8 @@
     <div class="page">
       <div class="title-row"><div><p class="eyebrow">YOUR PROJECT, IN CONTEXT</p><h1 id="project-title">Your projects, remembered.</h1><p id="project-path" class="muted">A home for what you learned along the way.</p></div><button id="refresh" class="refresh-button" aria-label="Refresh saved memory"><span class="refresh-icon" aria-hidden="true" data-icon="refresh"></span><span>Refresh</span></button></div>
       <div id="error" class="error" role="alert" hidden></div>
-      <div id="loading" class="loading-state" role="status"><span class="loading-dot" aria-hidden="true"></span>Loading your workspace…</div>
+      <div id="loading" class="loading-state" role="status"><span class="loading-dot" aria-hidden="true"></span><span class="sr-only">Loading your workspace…</span>
+        <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
       <div id="empty" class="empty" hidden><span class="empty-elephant">🐘</span><h2>A fresh start.</h2><p>Ellie will remember your decisions, discoveries, and next steps here.</p><p>In your project, ask Codex or Claude:</p><blockquote>Use Ellie to create and load a workstream for this task. Save important decisions, results, and findings as we work.</blockquote><p class="muted">Already have sessions? Run <code>ellie backfill</code> in your project to review them.</p></div>
       <div id="workspace" hidden>
         <p id="stats-scope" class="stats-scope"></p>

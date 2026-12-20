@@ -209,7 +209,13 @@ function renderContent() {
     node.setAttribute("aria-selected", String(active));
     node.tabIndex = active ? 0 : -1;
   });
-  $("#view-panel").setAttribute("aria-labelledby", "view-" + state.view);
+  const panel = $("#view-panel");
+  if (panel.getAttribute("aria-labelledby") !== "view-" + state.view) {
+    panel.setAttribute("aria-labelledby", "view-" + state.view);
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      panel.animate([{opacity: .55, transform: "translateY(4px)"}, {opacity: 1, transform: "none"}], {duration: 160});
+    }
+  }
   $("#filters").hidden = timeline || conversations;
   $("#items").hidden = timeline || conversations;
   $("#activity").hidden = !timeline;

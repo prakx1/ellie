@@ -1820,6 +1820,27 @@ dd {
 .agent-badge[data-agent=claude] { background: #fff0e6; color: #963f1e; }
 .agent-badge[data-agent=claude] .icon { color: #ce6035; }
 
+.loading-state .loading-dot { display: none; }
+.skeleton {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  gap: 14px;
+}
+.skeleton i {
+  height: 140px;
+  border-radius: 11px;
+  background: linear-gradient(105deg, var(--line) 35%, var(--paper) 50%, var(--line) 65%);
+  background-size: 240% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+@keyframes shimmer { to { background-position: -240% 0; } }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .item-card, .project-button { transition: transform .16s, background-color .16s, border-color .16s; }
+  .item-card:hover { transform: translateY(-2px); }
+  .project-button:hover { transform: translateX(2px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;
