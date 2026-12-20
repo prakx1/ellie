@@ -1815,6 +1815,11 @@ dd {
   .project-icon { width: 22px; height: 22px; font-size: 10px; }
 }
 
+.agent-badge .icon { width: 16px; height: 16px; stroke-width: 2.3; }
+.agent-badge[data-agent=codex] { background: #e6f0ff; color: #245899; }
+.agent-badge[data-agent=claude] { background: #fff0e6; color: #963f1e; }
+.agent-badge[data-agent=claude] .icon { color: #ce6035; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;

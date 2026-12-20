@@ -19,6 +19,8 @@ function el(tag, className = "", text = null) {
   return node;
 }
 const outlines = {
+  codex: "M3 8Q3 3 8 3h8q5 0 5 5v8q0 5-5 5H8q-5 0-5-5Zm4 0 4 4-4 4m6 0h4",
+  claude: "M12 2v20M2 12h20M7 3.34l10 17.32M3.34 7l17.32 10M3.34 17 20.66 7M7 20.66 17 3.34",
   search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6",
   refresh: "M20 10a8 8 0 1 0-1 7M20 4v6h-6",
   home: "m3 10 9-8 9 8v11h-7v-7h-4v7H3Z",
@@ -361,11 +363,16 @@ function renderConversations() {
     label.append(checkbox, el("span", "", record.title));
     const meta = el("div", "conversation-meta");
     const agent = record.agent === "claude-code" || record.agent === "claude" ? "Claude Code" : record.agent === "codex" ? "Codex" : record.agent;
-    meta.append(el("span", "agent-badge", agent), el("span", "", shortDate(record.started)),
+    const badge = el("span", "agent-badge", agent);
+    if (agent === "Codex" || agent === "Claude Code") {
+      badge.dataset.agent = agent === "Codex" ? "codex" : "claude";
+      badge.prepend(icon(badge.dataset.agent));
+    }
+    meta.append(badge, el("span", "", shortDate(record.started)),
       el("span", "", numberFormatter.format(record.items.length) + " saved items"),
       el("span", "item-status" + (record.capture === "failed" ? " failed" : ""), record.capture));
     card.append(label, meta);
-    if (record.description) card.append(el("p", "context-text", record.description));
+    if (record.description && record.description !== record.title) card.append(el("p", "context-text", record.description));
     if (record.topics?.length && !record.topics.every(topic => (record.description || "").includes(topic)))
       card.append(el("p", "context-text", "Topics: " + record.topics.join("; ")));
     if (record.current_state) {
