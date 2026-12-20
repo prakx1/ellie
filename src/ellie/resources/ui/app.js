@@ -19,6 +19,8 @@ function el(tag, className = "", text = null) {
   return node;
 }
 const outlines = {
+  moon: "M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z",
+  sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1",
   codex: "M3 8Q3 3 8 3h8q5 0 5 5v8q0 5-5 5H8q-5 0-5-5Zm4 0 4 4-4 4m6 0h4",
   claude: "M12 2v20M2 12h20M7 3.34l10 17.32M3.34 7l17.32 10M3.34 17 20.66 7M7 20.66 17 3.34",
   search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6",
@@ -45,6 +47,21 @@ function icon(name) {
   return svg;
 }
 document.querySelectorAll("[data-icon]").forEach(node => node.replaceChildren(icon(node.dataset.icon)));
+
+function setTheme(dark) {
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  $("#theme").setAttribute("aria-pressed", String(dark));
+  $("#theme").title = dark ? "Switch to light mode" : "Switch to dark mode";
+  $("#theme").replaceChildren(icon(dark ? "sun" : "moon"));
+  $("meta[name=theme-color]").content = dark ? "#101e19" : "#f7f9f5";
+}
+let preferredTheme;
+try { preferredTheme = localStorage.getItem("ellie-theme"); } catch { /* Storage disabled */ }
+setTheme(preferredTheme === "dark");
+$("#theme").addEventListener("click", () => {
+  setTheme(document.documentElement.dataset.theme !== "dark");
+  try { localStorage.setItem("ellie-theme", document.documentElement.dataset.theme); } catch { /* Session only */ }
+});
 
 function button(text, className, onClick) {
   const node = el("button", className, text);
