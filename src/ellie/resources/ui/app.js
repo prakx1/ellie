@@ -18,6 +18,32 @@ function el(tag, className = "", text = null) {
   if (text !== null) node.textContent = String(text);
   return node;
 }
+const outlines = {
+  search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6",
+  refresh: "M20 10a8 8 0 1 0-1 7M20 4v6h-6",
+  home: "m3 10 9-8 9 8v11h-7v-7h-4v7H3Z",
+  stack: "m3 7 9-5 9 5-9 5Zm0 5 9 5 9-5M3 17l9 5 9-5",
+  decision: "M6 5v11q0 3 3 3h8M6 15q0-9 8-9h4m-3-3 3 3-3 3m0 7 3 3-3 3",
+  result: "M3 5v15h18M6 14l5-5 4 3 6-7m-5 0h5v5",
+  question: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3h.01",
+  chat: "M4 4h16v13H9l-5 4Z M8 9h8m-8 4h5",
+  arrow: "M5 19 19 5M6 5h13v13",
+  close: "m6 6 12 12M18 6 6 18",
+  clock: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l4 2",
+  alert: "M12 3 2 21h20ZM12 10v4m0 3h.01",
+};
+function icon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(svg.namespaceURI, "path");
+  path.setAttribute("d", outlines[name]);
+  svg.append(path);
+  return svg;
+}
+document.querySelectorAll("[data-icon]").forEach(node => node.replaceChildren(icon(node.dataset.icon)));
+
 function button(text, className, onClick) {
   const node = el("button", className, text);
   node.type = "button";
@@ -139,13 +165,15 @@ function render() {
       ? "This project's saved items are in archived workstreams. Enable Archived to include them."
       : "No items have been saved for this project yet. A registered project can exist before its first memory save."
         + (health.failed ? " Capture has failed jobs; check the capture status below." : health.pending ? " Capture is queued or running; counts update after items are saved." : "");
-  const cards = [["Saved items", all.length, "Pieces of useful context", "◈"],
-    ["Decisions made", all.filter(item => item.type === "D" && item.fields.status === "active").length, "The reasoning behind the work", "◇"],
-    ["Lessons from attempts", all.filter(item => item.type === "R").length, "What worked. What didn’t.", "↗"],
-    ["Open questions", all.filter(item => item.type === "Q" && item.fields.status === "open").length, "Things still to figure out", "?"]];
+  const cards = [["Saved items", all.length, "Pieces of useful context", "stack"],
+    ["Decisions made", all.filter(item => item.type === "D" && item.fields.status === "active").length, "The reasoning behind the work", "decision"],
+    ["Lessons from attempts", all.filter(item => item.type === "R").length, "What worked. What didn’t.", "result"],
+    ["Open questions", all.filter(item => item.type === "Q" && item.fields.status === "open").length, "Things still to figure out", "question"]];
   $("#stats").replaceChildren(...cards.map(([label, count, subtitle, symbol]) => {
     const node = el("div", "stat"), top = el("div", "stat-top", label);
-    top.append(el("span", "stat-symbol", symbol));
+    const badge = el("span", "stat-symbol");
+    badge.append(icon(symbol));
+    top.append(badge);
     const formatted = numberFormatter.format(count);
     const length = formatted.length;
     const number = el("div", "stat-number" + (length >= 12 ? " long-count" : length >= 7 ? " wide-count" : ""), formatted);
@@ -158,7 +186,7 @@ function render() {
     const option = el("option", "", label); option.value = value; return option;
   }));
   $("#memory-filter").value = state.memory;
-  $("#saved-note").textContent = "↻ Refreshes every 15s";
+  $("#saved-note").replaceChildren(icon("refresh"), " Refreshes every 15s");
   renderHealth();
   renderScope();
   renderContent();
@@ -236,7 +264,7 @@ function itemCard(item) {
 function renderActivity() {
   const rows = [];
   memories().filter(memory => (state.archived || !memory.archived) && (!state.memory || state.memory === memory.name)).forEach(memory => {
-    (memory.sections.Log || "").split("\n").filter(line => line.trim()).forEach(line => rows.push({date: (line.match(/\d{4}-\d{2}-\d{2}[^ ]*/) || [""])[0], title: line.replace(/^-\s*/, ""), body: memory.name, symbol: "◷"}));
+    (memory.sections.Log || "").split("\n").filter(line => line.trim()).forEach(line => rows.push({date: (line.match(/\d{4}-\d{2}-\d{2}[^ ]*/) || [""])[0], title: line.replace(/^-\s*/, ""), body: memory.name, symbol: "clock"}));
   });
   const captured = new Set();
   const records = [...state.data.project.pending.map(record => ({...record, pending: true})), ...state.data.project.sessions];
@@ -244,14 +272,16 @@ function renderActivity() {
     const key = record.id;
     if (captured.has(key) || (state.memory && !(record.memories || []).includes(state.memory))) return;
     captured.add(key);
-    rows.push({date: record.ended || record.started || "", title: (record.agent || "Agent") + " · " + (record.capture || (record.pending ? "pending" : "saved")), body: [record.id, (record.memories || []).join(", "), record.error || ""].filter(Boolean).join("\n"), symbol: record.capture === "failed" ? "!" : "↗"});
+    rows.push({date: record.ended || record.started || "", title: (record.agent || "Agent") + " · " + (record.capture || (record.pending ? "pending" : "saved")), body: [record.id, (record.memories || []).join(", "), record.error || ""].filter(Boolean).join("\n"), symbol: record.capture === "failed" ? "alert" : "arrow"});
   });
   rows.sort((a,b) => b.date.localeCompare(a.date));
   const list = el("ol", "timeline-list");
   rows.forEach(row => {
     const node = el("li", "timeline-row"), body = el("div", "timeline-body");
     body.append(el("h3", "", row.title), el("p", "", row.body));
-    node.append(el("span", "timeline-symbol", row.symbol), body, el("span", "timeline-meta", shortDate(row.date)));
+    const marker = el("span", "timeline-symbol");
+    marker.append(icon(row.symbol));
+    node.append(marker, body, el("span", "timeline-meta", shortDate(row.date)));
     list.append(node);
   });
   (state.data.project.warnings || []).forEach(warning => list.append(el("li", "error", warning)));

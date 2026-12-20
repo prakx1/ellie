@@ -17,15 +17,15 @@
     <a class="brand" href="/" aria-label="Ellie home"><img class="elephant" src="/assets/ellie.svg" alt=""><span>ellie<span class="brand-dot">.</span></span><span class="brand-label">WORKSPACE</span></a>
     <p class="tagline">A little memory.<br>A better place to pick up.</p>
     <div class="sidebar-heading">PROJECTS <span id="project-count">0</span></div>
-    <label class="project-search"><span aria-hidden="true">⌕</span><input id="project-search" name="project-search" type="search" maxlength="200" placeholder="Find a project…" aria-label="Find a project" autocomplete="off"></label>
+    <label class="project-search"><span aria-hidden="true" data-icon="search"></span><input id="project-search" name="project-search" type="search" maxlength="200" placeholder="Find a project…" aria-label="Find a project" autocomplete="off"></label>
     <nav id="projects" aria-label="Projects"></nav>
     <p id="project-empty" class="project-empty" hidden>No projects match this search.</p>
-    <div class="sidebar-footer"><span class="local-symbol" aria-hidden="true">⌂</span><div><strong>Made to stay local</strong><span class="privacy-note">Your memory lives on this device.</span></div></div>
+    <div class="sidebar-footer"><span class="local-symbol" aria-hidden="true" data-icon="home"></span><div><strong>Made to stay local</strong><span class="privacy-note">Your memory lives on this device.</span></div></div>
   </aside>
   <main id="main-content" tabindex="-1">
     <header class="topbar"><span class="breadcrumb">Workspace <span>/</span> <strong>Project memory</strong></span><span class="local-badge"><span class="live-dot" aria-hidden="true"></span> On this device</span></header>
     <div class="page">
-      <div class="title-row"><div><p class="eyebrow">YOUR PROJECT, IN CONTEXT</p><h1 id="project-title">Your projects, remembered.</h1><p id="project-path" class="muted">A home for what you learned along the way.</p></div><button id="refresh" class="refresh-button" aria-label="Refresh saved memory"><span class="refresh-icon" aria-hidden="true">↻</span><span>Refresh</span></button></div>
+      <div class="title-row"><div><p class="eyebrow">YOUR PROJECT, IN CONTEXT</p><h1 id="project-title">Your projects, remembered.</h1><p id="project-path" class="muted">A home for what you learned along the way.</p></div><button id="refresh" class="refresh-button" aria-label="Refresh saved memory"><span class="refresh-icon" aria-hidden="true" data-icon="refresh"></span><span>Refresh</span></button></div>
       <div id="error" class="error" role="alert" hidden></div>
       <div id="loading" class="loading-state" role="status"><span class="loading-dot" aria-hidden="true"></span>Loading your workspace…</div>
       <div id="empty" class="empty" hidden><span class="empty-elephant">🐘</span><h2>A fresh start.</h2><p>Ellie will remember your decisions, discoveries, and next steps here.</p><p>In your project, ask Codex or Claude:</p><blockquote>Use Ellie to create and load a workstream for this task. Save important decisions, results, and findings as we work.</blockquote><p class="muted">Already have sessions? Run <code>ellie backfill</code> in your project to review them.</p></div>
@@ -36,16 +36,16 @@
         <div id="capture-health" class="capture-health" role="status"></div>
         <div class="content-heading"><div class="tabs" role="tablist" aria-label="Memory view"><button id="view-overview" role="tab" data-view="overview" aria-controls="view-panel" aria-selected="true">Overview</button><button id="view-items" role="tab" data-view="items" aria-controls="view-panel" aria-selected="false" tabindex="-1">All memories</button><button id="view-conversations" role="tab" data-view="conversations" aria-controls="view-panel" aria-selected="false" tabindex="-1">Conversations</button><button id="view-timeline" role="tab" data-view="timeline" aria-controls="view-panel" aria-selected="false" tabindex="-1">Activity</button></div><span class="saved-note" id="saved-note"></span></div>
         <div id="view-panel" role="tabpanel" aria-labelledby="view-overview">
-        <div class="source-scope"><span class="scope-symbol" aria-hidden="true">◎</span><span id="source-scope-text">All project history</span><button id="choose-conversations">Choose conversations <span aria-hidden="true">→</span></button><button id="clear-conversations" hidden>Use all history</button></div>
+        <div class="source-scope"><span class="scope-symbol" aria-hidden="true" data-icon="chat"></span><span id="source-scope-text">All project history</span><button id="choose-conversations">Choose conversations <span aria-hidden="true">→</span></button><button id="clear-conversations" hidden>Use all history</button></div>
         <section id="conversation-controls" class="conversation-controls" hidden aria-label="Choose conversation context">
-          <div class="selection-heading"><div><p class="eyebrow">BRING THE RIGHT CONTEXT</p><h2>A fresh start, with a head start.</h2></div><span class="selection-symbol" aria-hidden="true">↗</span></div>
+          <div class="selection-heading"><div><p class="eyebrow">BRING THE RIGHT CONTEXT</p><h2>A fresh start, with a head start.</h2></div><span class="selection-symbol" aria-hidden="true" data-icon="arrow"></span></div>
           <p>Select the conversations to bring into your next task.</p>
           <div class="conversation-actions"><button id="apply-conversations">Use selected conversations</button><button id="fresh-context">Start with no past history</button></div>
           <div class="launch-fields"><label>Agent <select id="launch-agent" name="launch-agent"><option value="codex">Codex</option><option value="claude">Claude</option></select></label><label>New workstream <input id="launch-memory" name="launch-memory" value="next-task" maxlength="100" spellcheck="false" autocomplete="off"></label></div>
           <div class="launch-command"><code id="launch-command"></code><button id="copy-launch">Copy startup command</button></div><span id="launch-copy-status" role="status"></span>
           <p class="muted">Copy this command into your project's terminal to start with this context.</p>
         </section>
-        <div class="toolbar"><label class="search"><span aria-hidden="true">⌕</span><input id="search" name="memory-search" type="search" maxlength="1000" placeholder="Search what you know…" aria-label="Search memory" autocomplete="off"><kbd>⌘ K</kbd></label><label class="select-label"><span class="sr-only">Workstream</span><select id="memory-filter" name="memory-filter" aria-label="Workstream"><option value="">All workstreams</option></select></label><label class="archive-label"><input type="checkbox" id="archived" name="archived"> Archived</label></div>
+        <div class="toolbar"><label class="search"><span aria-hidden="true" data-icon="search"></span><input id="search" name="memory-search" type="search" maxlength="1000" placeholder="Search what you know…" aria-label="Search memory" autocomplete="off"><kbd>⌘ K</kbd></label><label class="select-label"><span class="sr-only">Workstream</span><select id="memory-filter" name="memory-filter" aria-label="Workstream"><option value="">All workstreams</option></select></label><label class="archive-label"><input type="checkbox" id="archived" name="archived"> Archived</label></div>
         <div id="filters" class="filters" aria-label="Filter memory type"></div>
         <div id="context-heading" class="section-heading context-heading" hidden><h2>Work in progress</h2><span id="context-memory" class="workstream-label"></span></div>
         <section id="context" class="context-grid" aria-label="Workstream context"></section>
@@ -59,9 +59,9 @@
       </div>
     </div>
   </main>
-  <dialog id="detail" aria-labelledby="detail-title"><div class="detail-header"><span id="detail-label" class="eyebrow">MEMORY</span><button id="close-detail" aria-label="Close details">✕</button></div><h2 id="detail-title"></h2><div id="detail-content"></div><div class="detail-actions"><button id="copy-detail">Copy text</button><span id="copy-status" role="status"></span></div></dialog>
+  <dialog id="detail" aria-labelledby="detail-title"><div class="detail-header"><span id="detail-label" class="eyebrow">MEMORY</span><button id="close-detail" aria-label="Close details" data-icon="close"></button></div><h2 id="detail-title"></h2><div id="detail-content"></div><div class="detail-actions"><button id="copy-detail">Copy text</button><span id="copy-status" role="status"></span></div></dialog>
   <dialog id="history" aria-labelledby="history-title">
-    <div class="detail-header"><span class="eyebrow">CONVERSATION HISTORY / YOUR MESSAGES</span><button id="close-history" aria-label="Close message history">✕</button></div>
+    <div class="detail-header"><span class="eyebrow">CONVERSATION HISTORY / YOUR MESSAGES</span><button id="close-history" aria-label="Close message history" data-icon="close"></button></div>
     <h2 id="history-title">Your messages</h2>
     <p id="history-source" class="history-meta" role="status"></p>
     <p id="history-notice" class="history-meta"></p>
