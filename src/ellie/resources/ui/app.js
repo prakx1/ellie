@@ -52,10 +52,27 @@ function button(text, className, onClick) {
   node.addEventListener("click", onClick);
   return node;
 }
-function shortDate(value) {
-  if (!value) return "";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, {month: "short", day: "numeric"});
+const relative = new Intl.RelativeTimeFormat(undefined, {numeric: "auto"});
+function timeLabel(value, fallback = "") {
+  const node = el("time", "", value || fallback);
+  if (!value) return node;
+  const dayOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const date = new Date(dayOnly ? value + "T00:00:00" : value);
+  if (Number.isNaN(date.getTime())) return node;
+  node.dateTime = dayOnly ? value : date.toISOString();
+  node.title = dayOnly ? value : date.toLocaleString();
+  const seconds = (date.getTime() - Date.now()) / 1000;
+  if (!dayOnly && Math.abs(seconds) < 3600) {
+    node.textContent = Math.abs(seconds) < 60 ? relative.format(0, "second")
+      : relative.format(Math.trunc(seconds / 60), "minute");
+  } else if (!dayOnly && Math.abs(seconds) < 86400) {
+    node.textContent = relative.format(Math.trunc(seconds / 3600), "hour");
+  } else {
+    const day = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+    node.textContent = relative.format((day(date) - day(new Date())) / 86400000, "day");
+  }
+  node.setAttribute("aria-label", node.textContent + ", " + node.title);
+  return node;
 }
 function memories() { return state.data?.project?.memories || []; }
 function items() { return memories().flatMap(memory => memory.items); }
@@ -270,7 +287,10 @@ function itemCard(item) {
   const excerpt = fields.why || fields.detail || fields.what || fields.answer || item.body.trim() || "Open to explore this memory.";
   const foot = el("div", "card-footer");
   const source = (item.conversations || []).map(id => id.slice(0, 8)).join(", ");
-  foot.append(el("span", "memory-name", item.memory + " · " + shortDate(fields.date) + (source ? " · chat " + source : " · source unknown")));
+  const attribution = el("span", "memory-name", item.memory);
+  if (fields.date) attribution.append(" · ", timeLabel(fields.date));
+  attribution.append(source ? " · chat " + source : " · source unknown");
+  foot.append(attribution);
   const status = fields.status || fields.outcome || (item.archived ? "archived" : "saved");
   const statusClass = ["failed", "open", "partial"].includes(status) ? " " + status : "";
   foot.append(el("span", "item-status" + statusClass, status));
@@ -297,7 +317,9 @@ function renderActivity() {
     body.append(el("h3", "", row.title), el("p", "", row.body));
     const marker = el("span", "timeline-symbol");
     marker.append(icon(row.symbol));
-    node.append(marker, body, el("span", "timeline-meta", shortDate(row.date)));
+    const when = timeLabel(row.date);
+    when.className = "timeline-meta";
+    node.append(marker, body, when);
     list.append(node);
   });
   (state.data.project.warnings || []).forEach(warning => list.append(el("li", "error", warning)));
@@ -332,11 +354,13 @@ function openMemory(memory) {
 function renderHealth() {
   const health = state.data.project.capture_health || {};
   const label = health.paused ? "Saving paused" : health.failed ? "Capture needs attention" : health.pending ? "Capture queued / running" : "Capture queue clear";
-  const saved = health.last_saved ? new Date(health.last_saved).toLocaleString() : "No recorded save yet";
-  const captured = health.last_capture ? new Date(health.last_capture).toLocaleString() : "Not captured yet";
+  const saved = el("span", "", "Last memory save: ");
+  saved.append(timeLabel(health.last_saved, "No recorded save yet"));
+  const captured = el("span", "", "Last extraction: ");
+  captured.append(timeLabel(health.last_capture, "Not captured yet"));
   const node = $("#capture-health");
   node.className = "capture-health" + (health.paused || health.failed ? " needs-attention" : "");
-  node.replaceChildren(el("strong", "", label), el("span", "", "Last memory save: " + saved), el("span", "", "Last extraction: " + captured), el("span", "", (health.pending || 0) + " pending · " + (health.failed || 0) + " failed"));
+  node.replaceChildren(el("strong", "", label), saved, captured, el("span", "", (health.pending || 0) + " pending · " + (health.failed || 0) + " failed"));
   node.title = (health.errors || []).map(error => error.error).join("\n") || "Project save status. Page refresh is separate from memory saving.";
 }
 function renderScope() {
@@ -374,7 +398,7 @@ function renderConversations() {
       badge.dataset.agent = agent === "Codex" ? "codex" : "claude";
       badge.prepend(icon(badge.dataset.agent));
     }
-    meta.append(badge, el("span", "", shortDate(record.started)),
+    meta.append(badge, timeLabel(record.started),
       el("span", "", numberFormatter.format(record.items.length) + " saved items"),
       el("span", "item-status" + (record.capture === "failed" ? " failed" : ""), record.capture));
     card.append(label, meta);

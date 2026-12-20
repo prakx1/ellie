@@ -56,16 +56,13 @@ async function loadHistory(offset = 0) {
     $("#history-messages").replaceChildren(...data.messages.map((message, index) => {
       const row = el("li", "history-message");
       const header = el("div", "history-message-header");
-      const date = new Date(message.timestamp);
-      const stamp = !message.timestamp ? "Timestamp unavailable" : Number.isNaN(date.getTime()) ? message.timestamp : date.toLocaleString();
       const copy = button("Copy", "", async () => {
         try { await navigator.clipboard.writeText(message.text); $("#history-copy-status").textContent = "Message copied"; }
         catch { $("#history-copy-status").textContent = "Select and copy the message text."; }
       });
       copy.setAttribute("aria-label", "Copy message " + (data.offset + index + 1));
       const heading = el("div", "history-message-heading");
-      const timestamp = el("time", "", stamp);
-      if (message.timestamp && !Number.isNaN(date.getTime())) timestamp.dateTime = date.toISOString();
+      const timestamp = timeLabel(message.timestamp, "Timestamp unavailable");
       heading.append(el("span", "prompt-number", "Prompt " + numberFormatter.format(data.offset + index + 1)), timestamp);
       header.append(heading, copy);
       row.append(header, el("pre", "history-message-text", message.text));
