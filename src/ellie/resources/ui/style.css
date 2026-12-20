@@ -38,7 +38,7 @@ button:disabled {
   opacity: .52;
 }
 button, a {
-  transition: background-color .15s, border-color .15s, color .15s;
+  transition: border-color .15s;
 }
 a {
   color: inherit;
@@ -251,7 +251,7 @@ button, input, select {
   white-space: nowrap;
 }
 .project-button.active .project-total {
-  background: #cdddbe;
+  background: var(--white);
   color: var(--muted);
 }
 .project-empty {
@@ -1836,7 +1836,7 @@ dd {
 }
 @keyframes shimmer { to { background-position: -240% 0; } }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .item-card, .project-button { transition: transform .16s, background-color .16s, border-color .16s; }
+  .item-card, .project-button { transition: transform .16s, border-color .16s; }
   .item-card:hover { transform: translateY(-2px); }
   .project-button:hover { transform: translateX(2px); }
 }
@@ -1894,6 +1894,11 @@ dd {
   background: url("/assets/ellie.svg") center / 56px no-repeat;
   transform: rotate(-8deg);
 }
+
+.project-search input::placeholder { color: var(--muted); }
+.history-actions button:first-child:hover { color: var(--ink); }
+.item-status.failed, .legacy-note, .history-warnings { color: #954322; }
+:root[data-theme=dark] :is(.item-status.failed, .legacy-note, .history-warnings) { color: #ffc596; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
