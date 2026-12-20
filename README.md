@@ -206,7 +206,12 @@ reasoning behind each saved item. Click either screenshot to view it at full siz
 | [![Conversation selector with a fictional checkout conversation selected and a startup command for a new workstream](docs/images/conversation-selection.png)](docs/images/conversation-selection.png) | [![Saved decision with retry alternatives, chosen approach, tradeoff, reasoning, and source conversation](docs/images/decision-detail.png)](docs/images/decision-detail.png) |
 | Select specific chats and copy a startup command for a new task. | Open a decision to see what was chosen, why, and where it came from. |
 
-The light workspace uses warm green accents, readable summary cards, and a
+Use the moon or sun in the top bar to switch between light and
+[forest dark mode](docs/images/dashboard-dark.png). Your browser remembers the
+choice for that dashboard address. Hover over a relative time for its exact date
+and, when available, the time of day.
+
+The workspace uses color-coded memory cards, project initials, and a
 searchable project sidebar. It adapts to phones and supports keyboard navigation
 between views. Conversation cards show what each chat covered, its current state,
 and what comes next. Prompts are numbered across pages for easier copying.

@@ -1,5 +1,17 @@
 # Handoff
 
+## Dashboard polish (2026-12-20)
+
+Added a local elephant logo, illustrated empty states, SVG controls, project
+initials, agent badges, larger type, memory color accents, relative times,
+reduced-motion-aware transitions and forest dark mode. Light remains the default.
+Browser storage holds the theme preference per origin. Agent badges use custom
+terminal and sunburst icons. Screenshots use fictional data.
+
+All 14 UI tests passed including Chrome, plus ten browser scenarios covering
+navigation, counts, exports and 320–1440px layouts. The installed tool still
+needs a reinstall and dashboard restart. Live provider checks remain deferred.
+
 ## Light workspace refresh (0.5.0, 2026-12-19)
 
 Implemented the owner's light workspace direction with warm green accents,
