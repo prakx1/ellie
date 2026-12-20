@@ -1879,6 +1879,22 @@ dd {
 :root[data-theme=dark] .skip-link { color: var(--paper); }
 @media (max-width: 460px) { .local-badge { display: none; } }
 
+.empty-elephant, .no-results::before {
+  display: block;
+  width: 144px;
+  height: 88px;
+  margin: 0 auto 14px;
+  background: radial-gradient(ellipse 66px 8px at 50% 90%, #79a88250 95%, transparent),
+    radial-gradient(circle at 16% 32%, #e8b45e 3px, transparent 4px),
+    radial-gradient(circle at 84% 60%, #86b89b 5px, transparent 6px);
+}
+.empty-elephant img { width: 74px; transform: rotate(-8deg); }
+.no-results::before {
+  content: "";
+  background: url("/assets/ellie.svg") center / 56px no-repeat;
+  transform: rotate(-8deg);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;
