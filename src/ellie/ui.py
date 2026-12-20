@@ -249,7 +249,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
         query = parse_qs(route.query)
         conversations = query.get("conversation", [] if query.get("scope") == ["selected"] else None)
         try:
-            assets = {"/": ("index.html", "text/html"),
+            assets = {"/assets/ellie.svg": ("ellie.svg", "image/svg+xml"),
+                      "/": ("index.html", "text/html"),
                       "/assets/style.css": ("style.css", "text/css"),
                       "/assets/history.js": ("history.js", "text/javascript"),
                       "/assets/app.js": ("app.js", "text/javascript")}
