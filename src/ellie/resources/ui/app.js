@@ -137,7 +137,14 @@ function renderProjects() {
     const node = button("", "project-button" + (project.id === state.project ? " active" : ""), () => refresh(project.id));
     node.setAttribute("aria-current", project.id === state.project ? "page" : "false");
     node.title = project.id;
-    node.append(el("span", "project-icon", "▣"));
+    const words = project.name.split(/[._ -]+/).filter(Boolean);
+    const initials = words.slice(0, 2).map(word => Array.from(word)[0]).join("").toUpperCase();
+    const avatar = el("span", "project-icon", initials || "•");
+    avatar.setAttribute("aria-hidden", "true");
+    let hue = 0;
+    for (const char of project.id) hue = (hue * 31 + char.codePointAt(0)) % 5;
+    avatar.dataset.hue = hue;
+    node.append(avatar);
     const copy = el("span", "project-copy");
     copy.append(el("span", "project-name", project.name), el("span", "project-sub", project.id.split("/").slice(0, -1).join("/")));
     node.append(copy, el("span", "project-total", numberFormatter.format(project.items)));

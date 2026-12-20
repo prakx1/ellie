@@ -1799,6 +1799,22 @@ dd {
 .item-card { border-inline-start: 4px solid var(--stripe); }
 .type-F { color: #225786; background: #e9f3ff; }
 
+.project-icon {
+  display: grid;
+  font-size: 11px;
+  font-weight: 700;
+  border: none;
+  background: #d7eade;
+  color: #20533d;
+}
+.project-icon[data-hue="1"] { background: #e9e2fc; color: #594284; }
+.project-icon[data-hue="2"] { background: #ffecd3; color: #79491d; }
+.project-icon[data-hue="3"] { background: #dcecff; color: #235783; }
+.project-icon[data-hue="4"] { background: #fde2df; color: #823c40; }
+@media (max-width: 680px) {
+  .project-icon { width: 22px; height: 22px; font-size: 10px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;
