@@ -1791,6 +1791,14 @@ dd {
   .local-badge { font-size: 11px; }
 }
 
+.item-card[data-kind=D] { --stripe: #68a371; }
+.item-card[data-kind=F] { --stripe: #619acc; }
+.item-card[data-kind=R] { --stripe: #dfa746; }
+.item-card[data-kind=Q] { --stripe: #a988cf; }
+.item-card[data-kind=N] { --stripe: #94a89b; }
+.item-card { border-inline-start: 4px solid var(--stripe); }
+.type-F { color: #225786; background: #e9f3ff; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;

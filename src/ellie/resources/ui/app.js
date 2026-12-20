@@ -247,6 +247,7 @@ function renderContext() {
 }
 function itemCard(item) {
   const node = button("", "item-card", () => openItem(item));
+  node.dataset.kind = item.type;
   node.setAttribute("aria-label", singular[item.type] + ": " + item.title);
   const top = el("div", "card-top");
   top.append(el("span", "type-badge type-" + item.type, singular[item.type].toUpperCase()), el("span", "item-id", item.id + " ↗"));
