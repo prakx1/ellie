@@ -2,19 +2,25 @@
 
 # Ellie 🐘
 
-**Pick up where your last coding session left off.**
+**Carry forward what matters.**
 
-Project memory for **Codex CLI** and **Claude Code**.
+Local project memory for **Codex CLI** and **Claude Code**.
 
-Keep the decisions, failed attempts, and next steps behind your code across chats and agents.
+[Website](https://prakx1.github.io/ellie/) · [Try the interactive demo](https://prakx1.github.io/ellie/#demo) · [Watch the 30-second walkthrough](https://github.com/prakx1/ellie/releases/download/v0.5.0/ellie-demo.mp4)
 
-[Features](#features) · [Quickstart](#quickstart) · [Your prompts](#extract-your-prompts) · [Dashboard](#the-dashboard) · [User guide](docs/guide.md)
+[Quickstart](#quickstart) · [Features](#features) · [Your prompts](#extract-your-prompts) · [Dashboard](#the-dashboard) · [User guide](docs/guide.md)
 
 </div>
 
-Bring your project's decisions and next steps into a new chat. Ellie saves
-useful knowledge locally so you can continue a task, switch agents, or choose
-exactly which past conversations to bring along.
+Working on checkout and catalog search in the same repo? Pick the checkout
+decision from Codex and the payment tests from Claude Code. Start your next
+chat with those two conversations and leave the catalog work out.
+
+[![Ellie demo showing two payment chats selected and catalog search left out](docs/images/ellie-picker.gif)](https://prakx1.github.io/ellie/#demo)
+
+[Try the picker in your browser](https://prakx1.github.io/ellie/#demo) with fictional data.
+Select **Checkout retries** and **Payment tests** to see the four items your next chat would receive.
+No installation or local chat access is needed for the demo.
 
 **Local Markdown · Python 3.10+ · Zero runtime dependencies · Your existing CLI login**
 
@@ -319,3 +325,7 @@ Recorded verification was performed on macOS. Authenticated provider extraction
 and public PyPI publishing remain separate checks; install from this repository
 using the commands above. Development uses temporary agent profiles and memory
 stores; see the [development guide](docs/guide.md#troubleshooting-and-development).
+
+## License
+
+Ellie is available under the [MIT License](LICENSE).
