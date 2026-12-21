@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,14 @@ version = "0.5.0"
 description = "Local project memory for coding agents"
 readme = "README.md"
 requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = []
+
+[project.urls]
+Homepage = "https://prakx1.github.io/ellie/"
+Repository = "https://github.com/prakx1/ellie"
+Issues = "https://github.com/prakx1/ellie/issues"
 
 [project.scripts]
 ellie = "ellie.cli:main"
