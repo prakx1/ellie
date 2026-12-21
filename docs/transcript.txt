@@ -1,0 +1,14 @@
+Ellie prompt search · silent demo, fictional chats
+
+In the demo-store project, the command ellie messages "double charge" --plain finds one Codex CLI chat. Only the user's prompts appear.
+
+1. Reproduce the double charge on checkout.
+2. Reuse the same payment ID on every retry.
+3. Simulate a timeout. Assert one charge.
+
+The command ellie messages "receipt email" --plain finds one Claude Code chat.
+
+1. Add a checkout receipt email.
+2. Show the order number in the subject line.
+
+Try it in your own repo. https://github.com/prakx1/ellie

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ellie · Local project memory for Codex CLI and Claude Code</title>
+<meta name="description" content="Sort through project memory and choose past chats, decisions and results for a new Codex CLI or Claude Code session. Try the interactive picker.">
+<meta name="theme-color" content="#f8f8ef">
+<meta property="og:title" content="Ellie · Carry forward what matters.">
+<meta property="og:description" content="Pick a past conversation, combine several or choose individual items in the same project.">
+<link rel="canonical" href="https://prakx1.github.io/ellie/">
+<meta property="og:url" content="https://prakx1.github.io/ellie/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://prakx1.github.io/ellie/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="ellie.svg">
+<link rel="stylesheet" href="style.css">
+<script defer src="demo.js"></script>
+</head>
+<body>
+<a class="skip" href="#demo">Skip to memory picker</a>
+<header class="wrap">
+ <a class="brand" href="./index.html"><img src="ellie.svg" alt="">ellie<span>.</span></a>
+ <nav><a href="#demo">Memory picker</a><a href="#prompts">Prompt search</a><a href="#faq">FAQ</a></nav>
+ <a class="button plain" href="https://github.com/prakx1/ellie">GitHub ↗</a>
+</header>
+<main>
+<div class="wrap hero">
+ <div class="lead">
+  <div class="kicker"><i></i> Local memory for Codex CLI + Claude Code</div>
+  <h1>Carry forward<br> <em>what matters.</em></h1>
+  <p>Sort through saved project memories and choose what to bring into your next Codex or Claude Code chat.</p>
+  <p>Bring the checkout fix from one chat and the payment tests from another. Leave the catalog work out.</p>
+  <div class="actions"><a href="#demo" class="button" id="focus-demo">Try the memory picker ↓</a><a href="#setup">Set up Ellie ↗</a></div>
+  <small>Local Markdown &nbsp; / &nbsp; Python 3.10+ &nbsp; / &nbsp; No Ellie account</small>
+ </div>
+ <div class="shell" id="demo" role="region" aria-label="Interactive memory picker">
+  <div class="demo picker">
+   <div class="bar"><span><b></b><b></b><b></b></span><strong>demo-store</strong><span>Interactive example</span></div>
+   <div class="pick-body">
+    <div class="pick-tools">
+     <div class="mode" role="group" aria-label="Selection mode">
+      <button data-mode="chat" aria-pressed="true">By chat</button>
+      <button data-mode="item" aria-pressed="false">By item</button>
+     </div>
+     <select id="order" aria-label="Sort sample memories"></select>
+    </div>
+    <div id="pick-list" role="group" aria-label="Sample memories"><noscript>Enable JavaScript to try the memory picker.</noscript></div>
+    <div class="pick-line"><button id="all">Select all</button><button id="clear">Start fresh</button></div>
+    <div class="brief">
+     <div class="pick-tools"><strong><span id="dest-label">New chat in</span></strong><select id="target" aria-label="Destination agent"><option value="claude">Claude Code</option><option value="codex">Codex CLI</option></select></div>
+     <div id="preview" aria-live="polite" aria-atomic="true"></div>
+    </div>
+    <p class="fine">Fictional memories. Your selections stay in this page.</p>
+   </div>
+  </div>
+ </div>
+</div>
+<section class="wrap guide" id="guide">
+ <div>
+  <div class="label">In your own project</div>
+  <h2>Take it into a chat.</h2>
+  <p>After <a href="#setup">setup</a>, save a few decisions with Ellie. Use the picker above to explore ways to bring them back. Sorting changes the order of this example, never the selection.</p>
+ </div>
+ <div>
+  <div class="mode" role="group" aria-label="Chat destination"><button data-dest="new" aria-pressed="true">New chat</button><button data-dest="current" aria-pressed="false">Existing chat</button></div>
+  <div class="cmd"><code id="launch"></code><button data-copy="launch">Copy</button></div>
+  <p id="explain"></p>
+ </div>
+</section>
+<section id="memory" class="wrap space">
+ <div class="label">When the next chat starts</div>
+ <h2>Keep the reasoning behind the code.</h2>
+ <p class="intro">Ellie organizes decisions, results, findings, questions and notes by project and source conversation. In the dashboard, browse recent memories, filter by type or workstream, or search by relevance.</p>
+ <div class="tour">
+ <div id="steps">
+ <button data-img="decision-detail" aria-pressed="true"><strong>01 &nbsp; Save the decision</strong><span>Keep the reason for reusing a payment ID alongside the decision itself.</span></button>
+ <button data-img="conversation-selection" aria-pressed="false"><strong>02 &nbsp; Choose one conversation</strong><span>Select the checkout chat and copy a startup command for your next session.</span></button>
+ <button data-img="dashboard-dark" aria-pressed="false"><strong>03 &nbsp; Review what’s next</strong><span>See the goal, the current state and the next test to run in your local dashboard.</span></button>
+ </div>
+ <a id="zoom" href="decision-detail.png" target="_blank" rel="noopener"><img loading="lazy" id="screen" src="decision-detail.png" alt="A fictional checkout decision explaining why retries reuse a payment ID"><span>View full screenshot ↗</span></a>
+ </div>
+</section>
+<section class="setup" id="setup"><div class="wrap install">
+ <div><div class="label">Set up project memory</div><h2>Give your next chat a head start.</h2><p>To keep project memory across chats, start with Git, uv and a signed-in agent. Run these commands in your terminal. Setup configures agent instructions, MCP and capture hooks. Restart your agent and review Codex hooks in <code>/hooks</code>.</p>
+ <a href="https://github.com/prakx1/ellie/blob/main/docs/guide.md#install">Installation and removal guide ↗</a></div>
+ <div><div class="cmd"><pre id="full">uv tool install git+https://github.com/prakx1/ellie
+ellie install
+ellie doctor</pre><button data-copy="full">Copy</button></div>
+ <p>Back in your project, ask your agent to <strong>“Use Ellie to save our decision, why we made it and the next thing to test.”</strong> Run <code>ellie ui</code> in another terminal to see what’s saved.</p></div>
+</div></section>
+<section id="prompts" class="wrap space search-pair">
+ <div>
+  <div class="label">Also in Ellie · Prompt search</div>
+  <h2>Find the words you used.</h2>
+  <p class="intro">Need the original prompt? Search your local conversations for a phrase you typed. Try “checkout” in this fictional example, then choose a chat to see just your messages.</p>
+  <button class="text" id="watch">▷ &nbsp; Watch the 15s prompt demo</button>
+ </div>
+ <div class="shell" id="sample-search">
+  <div class="demo">
+   <div class="bar"><span><b></b><b></b><b></b></span><strong>demo-store</strong><span>Sample chats</span></div>
+   <form><label for="query">What do you remember typing?</label>
+    <div class="field"><span aria-hidden="true">❯</span><input id="query" type="search" value="double charge" maxlength="100" autocomplete="off" spellcheck="false"><button type="submit" aria-label="Search sample chats">↵</button></div>
+   </form>
+   <div class="chips"><button>double charge</button><button>receipt email</button><button>checkout</button></div>
+   <div id="results" aria-live="polite" aria-atomic="true"><p>Enable JavaScript to explore two fictional chats.</p></div>
+   <div class="hint">This sample runs in your browser. It can’t read your files.</div>
+  </div>
+ </div>
+</section>
+<section id="try" class="wrap">
+ <div class="trial">
+ <div><div class="label">One command</div><h2>Search before setup.</h2>
+ <p>Open a project folder where you’ve used either CLI. With Git and <a href="https://docs.astral.sh/uv/">uv</a> installed, run this command. Replace <code>timeout</code> with a word from your own message.</p></div>
+ <div><div class="cmd"><code id="one">uvx git+https://github.com/prakx1/ellie messages timeout --plain</code><button data-copy="one">Copy</button></div>
+ <p>Downloads Ellie from GitHub and reads available history on this machine. No hooks or model calls for search. <a href="https://github.com/prakx1/ellie/blob/main/src/ellie/history_search.py">Read the code ↗</a></p></div>
+ </div>
+ <details><summary>What should I see?</summary><p>One matching chat prints your prompts in order. If several match, run the same command with a conversation ID in place of <code>timeout</code>. For a list of available chats, leave off <code>timeout --plain</code>. Try the original checkout and profile if the list is empty. Deleted or truncated sessions may be incomplete.</p></details>
+</section>
+<section class="wrap space faq" id="faq"><div><div class="label">Good to know</div><h2>Before you try it.</h2></div>
+ <div>
+ <details open><summary>What comes into the next chat?</summary><p>Conversation selection brings in saved items and available summaries from the chosen chats in the same project. It leaves unrelated chats and shared summaries out. The item checklist adds specific memories alongside shared project context. Use a fresh chat with <code>--no-history</code> to leave all past Ellie context out. <a href="https://github.com/prakx1/ellie/blob/main/docs/guide.md#selecting-context">Read the selection guide ↗</a></p></details>
+ <details><summary>Where does my data go?</summary><p>Prompt search reads local session files and permitted archives. The demo above uses fictional data. With full setup, project memory lives in Markdown under <code>~/.ellie</code> by default. Automatic capture can store filtered transcript archives. Review the <a href="https://github.com/prakx1/ellie/blob/main/docs/guide.md#how-capture-works">capture and privacy controls</a> before enabling it on sensitive work.</p></details>
+ <details><summary>Does Ellie use my model quota?</summary><p>Prompt search and dashboard browsing run locally. Automatic extraction sends session context through your installed Codex or Claude CLI to its configured model provider and uses your plan. It uses your existing CLI login.</p></details>
+ <details><summary>Do I need both agents?</summary><p>One is enough. Search needs local history. For full setup, sign in to the CLI you use and choose <code>ellie install --codex</code> or <code>ellie install --claude</code> for a single agent. The current verification covers macOS.</p></details>
+ <details><summary>What if the wrong chat shows up?</summary><p>Try a distinctive word from your own prompt or choose a conversation by ID. For help, share your operating system, CLI version and the failure you saw. Keep prompts, private paths and credentials out of public reports. <a href="https://github.com/prakx1/ellie/issues/new">Report an issue ↗</a></p></details>
+ </div>
+</section>
+</main>
+<footer class="wrap"><a class="brand" href="#"><img src="ellie.svg" alt="">ellie<span>.</span></a><a href="#demo">Try the picker ↑</a><a href="https://github.com/prakx1/ellie">GitHub ↗</a></footer>
+<dialog aria-label="Prompt search demo"><button id="close">Close ×</button><video muted playsinline controls preload="none" src="search.mp4" aria-label="Fictional Codex and Claude Code chats searched with Ellie"></video><a href="transcript.txt">Text transcript</a></dialog>
+<div id="notice" role="status"></div>
+</body>
+</html>
